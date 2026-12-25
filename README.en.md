@@ -93,7 +93,32 @@ Run every command below in the cloned folder, the one that contains `wrangler.js
 
 To check the Worker is up: `curl https://NAME.YOUR-SUBDOMAIN.workers.dev/health` answers `{"ok":true}`. That only means the Worker answers; it does not check your secrets.
 
-To update later: read [CHANGELOG.md](CHANGELOG.md) for anything extra to do, then `git pull`, `npm ci`, `npx wrangler deploy`, then reload `/app/` with a hard refresh (Shift and the reload button) so the browser loads the new version. Your data lives in your Durable Object and R2 bucket, not in the code, so it stays; secrets stay too.
+### Updating to a new version
+
+Your site does not update itself. To hear about new versions, open this repo on GitHub and choose **Watch › Custom › Releases**.
+
+1. Read [CHANGELOG.md](CHANGELOG.md) for anything extra the new version needs.
+2. In the folder you cloned, run:
+
+   ```sh
+   git pull
+   npm ci
+   npx wrangler deploy
+   ```
+
+3. Open `/app/` and do a hard refresh (Shift and the reload button) so the browser loads the new version.
+
+Your tasks, attachments and secrets live in your Cloudflare account, not in the code, so they stay.
+
+**If you edited `wrangler.jsonc` and `git pull` says "Your local changes … would be overwritten by merge":** put your changes aside, update, then bring them back.
+
+```sh
+git stash
+git pull
+git stash pop
+```
+
+Before you deploy, open `wrangler.jsonc` and check that `name` and `bucket_name` are still yours. With the wrong names you would deploy a separate, empty site or point at another attachment bucket. If `git stash pop` reports a CONFLICT, the file holds both versions: keep your names, take the new version of everything else, and delete the `<<<<<<<`, `=======` and `>>>>>>>` lines.
 
 ## Keeping costs under control
 
@@ -238,12 +263,7 @@ Replace the URL with your deployed Worker endpoint when ready. The tools cover t
 
 ## iOS app
 
-The iPhone app ([App Store](https://apps.apple.com/app/id6831027944)) is a separate product. Its code is not in this repository, and some of its features may be paid. It syncs through your own iCloud by default. From version 1.1.0 it can also connect to your self-hosted TaskIndex, so your phone, the web app and your AI clients work on the same tasks.
-
-- **New to the iPhone app:** open it, choose Self-hosted server, and enter your address, username and password.
-- **Already using iCloud:** go to Settings › Sync and choose Self-hosted server. If the server already has data, you can combine the two or use only what is on the server. The iCloud copy is kept but no longer updated.
-
-Create your account in the web app first (step 7 above). While the app syncs with iCloud, its tasks do not appear in the web app or reach AI clients.
+The iPhone app ([App Store](https://apps.apple.com/app/id6831027944)) is a separate product. Its code is not in this repository, and some of its features may be paid. It syncs through your own iCloud, so its tasks do not appear in the web app or reach AI clients. A later version will be able to connect to your self-hosted TaskIndex. Until then, you can open your web app in the browser on your iPhone.
 
 ## Tips
 

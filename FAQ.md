@@ -4,7 +4,7 @@
 
 ### What is TaskIndex?
 
-A GTD task manager you host yourself. The backend is a Cloudflare Worker; the web app runs at `/app/`, and an iPhone app syncs with the same backend. Your AI assistant can read and write your tasks through the built-in MCP server.
+A GTD task manager you host yourself. The backend is a Cloudflare Worker; the web app runs at `/app/`. There is also an iPhone app; it syncs through iCloud, and a later version will be able to connect to your server. Your AI assistant can read and write your tasks through the built-in MCP server.
 
 ### Who is it for?
 
@@ -24,7 +24,7 @@ Set a new one: `npx wrangler secret put SETUP_CODE`. The setup code is only used
 
 ### How do I update to a newer version?
 
-Check [CHANGELOG.md](CHANGELOG.md) for anything extra to do. Then run `git pull`, `npm ci` and `npx wrangler deploy`, then hard-refresh `/app/` so the browser loads the new version. Your data lives in your Durable Object and R2 bucket, not in the code, so it stays as it is.
+Your site does not update itself. Check [CHANGELOG.md](CHANGELOG.md) for anything extra to do, run `git pull`, `npm ci` and `npx wrangler deploy`, then hard-refresh `/app/`. Your data stays as it is. [Updating to a new version](README.en.md#updating-to-a-new-version) has the details, including how to hear about new versions and what to do when `git pull` stops because you edited `wrangler.jsonc`.
 
 ## Your data
 

@@ -93,7 +93,32 @@ TaskIndex 網頁版由你自己架設和維護。放資料進去之前，請注�
 
 檢查 Worker 有沒有在跑：`curl https://NAME.YOUR-SUBDOMAIN.workers.dev/health` 會回 `{"ok":true}`。這只代表 Worker 有回應，不會檢查 secret 設得對不對。
 
-之後要更新：先看 [CHANGELOG.md](CHANGELOG.md) 有沒有額外步驟，再執行 `git pull`、`npm ci`、`npx wrangler deploy`，再用強制重新整理（Shift 加重新整理鍵）打開 `/app/`，讓瀏覽器載入新版。資料存在 Durable Object 和 R2 bucket，不在程式碼裡，更新後都會保留，secret 也一樣。
+### 更新到新版
+
+你的網站不會自動更新。想在有新版時收到通知，到本 repo 的 GitHub 頁面按 **Watch › Custom › Releases**。
+
+1. 先看 [CHANGELOG.md](CHANGELOG.md)，確認新版有沒有額外步驟。
+2. 在當初 clone 的資料夾執行：
+
+   ```sh
+   git pull
+   npm ci
+   npx wrangler deploy
+   ```
+
+3. 打開 `/app/`，用強制重新整理（Shift 加重新整理鍵）載入新版。
+
+任務、附件和 secret 都存在你的 Cloudflare 帳號裡，不在程式碼裡，更新後都會保留。
+
+**改過 `wrangler.jsonc`，`git pull` 說本機的修改會被覆蓋（「Your local changes … would be overwritten by merge」）：** 先把你的修改收起來，更新完再放回去。
+
+```sh
+git stash
+git pull
+git stash pop
+```
+
+部署前打開 `wrangler.jsonc`，確認 `name` 和 `bucket_name` 還是你自己的名稱。名稱不對的話，會部署成另一個空的網站，或連到別的附件 bucket。如果 `git stash pop` 顯示衝突（CONFLICT），檔案裡會同時出現兩種寫法：名稱留你的，其他設定用新版的，再刪掉 `<<<<<<<`、`=======`、`>>>>>>>` 這幾行。
 
 ## 控制費用
 
@@ -238,12 +263,7 @@ claude mcp add --transport http taskindex http://127.0.0.1:8787/mcp --header "Au
 
 ## iOS App
 
-iPhone App（[App Store](https://apps.apple.com/app/id6831027944)）是另一個產品，程式碼不在這個 repo 裡，可能有部分功能需要付費。App 預設用你自己的 iCloud 同步。從 1.1.0 起也可以連到你自架的 TaskIndex，手機、網頁和 AI 看到的會是同一份任務。
-
-- **第一次用 iPhone App：** 打開後選「自架伺服器」，輸入你的網址、帳號和密碼。
-- **已經在用 iCloud：** 到「設定 › 同步方式」，選「自架伺服器」。伺服器上已經有資料時，可以合併，或只用伺服器的。iCloud 上的那份會保留，但不再更新。
-
-請先在網頁版建立帳號（上面第 7 步）。用 iCloud 同步時，iPhone 上的任務不會出現在網頁版，也不會傳給 AI。
+iPhone App（[App Store](https://apps.apple.com/app/id6831027944)）是另一個產品，程式碼不在這個 repo 裡，可能有部分功能需要付費。App 用你自己的 iCloud 同步，所以 iPhone 上的任務不會出現在網頁版，也不會傳給 AI。之後的版本會支援連到你自架的 TaskIndex。在那之前，可以用 iPhone 的瀏覽器打開你的網頁版。
 
 ## 贊助
 

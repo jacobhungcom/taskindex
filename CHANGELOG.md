@@ -6,6 +6,20 @@ These numbers are for the server and web app in this repo. The iPhone app has it
 
 每一版的變動，最新的在最上面。這裡的版本號是伺服器和網頁的，iPhone App 有自己的版本號。
 
+## 1.0.2 (2026-12-25)
+
+Documentation only; the server and web app work the same as in 1.0.1.
+
+- The README has a section on updating: how to hear about new versions, and what to do when `git pull` stops because you edited `wrangler.jsonc`.
+- Corrected: the iPhone app syncs through iCloud only for now. Connecting it to your own server comes in a later version, not in 1.1.0.
+- **To update:** nothing extra to do.
+
+只改文件，伺服器和網頁的功能跟 1.0.1 一樣。
+
+- README 新增「更新到新版」：怎麼收到新版通知，以及改過 `wrangler.jsonc` 而 `git pull` 停住時怎麼處理。
+- 更正：iPhone App 目前只用 iCloud 同步。連到自架伺服器會在之後的版本提供，不是 1.1.0。
+- **更新時：** 不用額外處理。
+
 ## 1.0.1 (2026-12-25)
 
 README changes only; the server and web app work the same as in 1.0.0.
