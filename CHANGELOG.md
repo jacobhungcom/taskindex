@@ -6,6 +6,20 @@ These numbers are for the server and web app in this repo. The iPhone app has it
 
 每一版的變動，最新的在最上面。這裡的版本號是伺服器和網頁的，iPhone App 有自己的版本號。
 
+## 1.1.0 (2026-12-25)
+
+- The bottom of Settings shows which version you are running, who made TaskIndex, and links to the website and GitHub.
+- Fixed: on a phone, the project type and the counts under the title ran together.
+- Fixed: in the expanded task editor, a sync no longer takes keyboard focus away from the status and delete buttons.
+- The README opens with screenshots, and says how TaskIndex is built and where to get help.
+- **To update:** nothing extra to do.
+
+- 設定頁最下面會顯示你用的版本、作者，以及官網和 GitHub 連結。
+- 修正：手機版標題下面的專案類型和數量黏在一起。
+- 修正：在展開的任務編輯畫面用鍵盤操作時，同步不會再讓狀態和刪除按鈕失去焦點。
+- README 開頭加上截圖，並說明開發方式和需要幫忙時怎麼做。
+- **更新時：** 不用額外處理。
+
 ## 1.0.3 (2026-12-25)
 
 Documentation only; the server and web app work the same as in 1.0.2. The license is still Apache 2.0.

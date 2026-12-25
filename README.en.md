@@ -2,11 +2,23 @@
 
 [繁體中文](README.md) | English
 
-TaskIndex is a GTD task manager you can host yourself, on your own Cloudflare account. Besides the web app, it has a remote MCP server, so AI clients can read and change your tasks too.
+**A GTD task manager on your own Cloudflare account. AI can read and change your tasks too.**<br>
+Made by Jacob Hung · [Website](https://jacobhung.com/taskindex/) · [Changelog](CHANGELOG.md)
+
+<p>
+  <img src="docs/images/web-en.webp" width="640" alt="The web app on a computer: tasks in the Move house project, with one task open">
+  <img src="docs/images/phone-en.webp" width="188" alt="The same project on a phone">
+</p>
+
+Besides the web app, TaskIndex has a remote MCP server, so AI clients such as Claude can help you organize your tasks.
 
 The whole system is one Cloudflare Worker: the transaction log is in a SQLite Durable Object, attachments are in R2, the sync core is portable TypeScript, and the MCP server is stateless. Daily R2 backups are built in, and you can add encrypted backups to GitHub (see [docs/backup.md](docs/backup.md)).
 
 The web app is free. The iPhone app is a separate product, and some of its features may be paid (see iOS app below).
+
+**How it is built:** I decide the features and design and do the acceptance checks. Most of the code is written by AI (Claude Code and Codex). Automated tests run before every update.
+
+**Getting help:** If something in the code is broken, open an [issue](https://github.com/jacobhungcom/taskindex/issues). I don't offer hosting or one-to-one help with setup; if you get stuck, start with [Troubleshooting](#troubleshooting).
 
 This is a translation of the [Traditional Chinese README](README.md). If the two differ, the Chinese version is the one to follow.
 

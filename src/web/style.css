@@ -519,6 +519,9 @@ button.settings-row:hover{background:var(--hover)}
 .settings-row>svg:last-child:not(:first-child){width:16px;color:var(--muted)}
 .settings-logout{color:var(--overdue)}
 .settings-logout>svg{color:inherit}
+.settings-about{padding:8px 4px 4px;text-align:center;font-size:12px;color:var(--muted)}
+.settings-about p{margin:0}
+.settings-about a{display:inline-block;padding:6px 8px;color:inherit;text-decoration:underline}
 .settings-sync .sync-line{margin-left:auto;gap:6px;flex:none;font-size:12px}
 .settings-sync .pending-count:empty{display:none}
 .settings-sync .icon-button{flex:none}
@@ -1223,6 +1226,9 @@ button.overdue-chip[aria-pressed="true"]{background:var(--overdue);color:var(--b
  .content{--outline-step:16px}
  .content .heading-block .breadcrumb>.sub-row{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:100%;min-width:0}
  .content .heading-block .breadcrumb>.sub-row>*{display:inline;white-space:nowrap}
+ /* Inline items (so the line can end in …) ignore the row's gap. */
+ .content .heading-block .breadcrumb>.sub-row>*+*{margin-left:8px}
+ .sub-row .kind-mark svg{margin-right:4px;vertical-align:-2px}
  .content .heading-block .breadcrumb>.sub-row .breadcrumb-link{max-width:none;vertical-align:baseline}
 }
 @media(max-width:767px),(pointer:coarse){

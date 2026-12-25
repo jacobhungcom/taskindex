@@ -13,6 +13,8 @@ await context.addInitScript(()=>localStorage.setItem('gtd-lang','zh-TW'));
 const page=await context.newPage(),shots=[];
 const shot=async name=>{const path=join(tmpdir(),`${unique}-${name}.png`);await page.screenshot({path,fullPage:true});shots.push(path);};
 const stable=()=>page.waitForFunction(()=>document.body.dataset.sync==='live'&&document.body.dataset.syncing!=='true'&&JSON.parse(localStorage.getItem('gtd-web-pending')||'[]').length===0);
+// A sync redraw swaps the button for a new one, so one look can compare the old node: wait briefly for focus to settle.
+const focused=async(locator,message)=>{for(let i=0;i<40;i++){if(await locator.evaluate(e=>e===document.activeElement))return;await page.waitForTimeout(50);}throw Error(message);};
 const field=async(name,value)=>{await page.locator(`#edit-${name}`).fill(value);await page.locator(`#edit-${name}`).press('Enter');await stable();};
 try{
  await page.goto(`${base}/app/`);await page.getByLabel('帳號',{exact:true}).fill('owner');await page.getByLabel('密碼',{exact:true}).fill(process.env.WEB_PASSWORD);await page.getByRole('button',{name:'登入',exact:true}).click();await page.locator('.topbar').waitFor();await stable();
@@ -41,7 +43,13 @@ try{
  // A preceding task from run 1 makes indent available in run 2, after the delete action.
  const indentTail=page.locator('.expanded-indent button:not(:disabled)').last();
  const focusTail=await indentTail.count()?indentTail:page.locator('.detail-actions button').last();
- await page.locator('#collapse-detail').focus();await page.keyboard.press('Shift+Tab');assert(await focusTail.evaluate(e=>e===document.activeElement),'Reverse focus trap');await page.keyboard.press('Tab');assert(await page.locator('#collapse-detail').evaluate(e=>e===document.activeElement),'Forward focus trap');
+ await page.locator('#collapse-detail').focus();await page.keyboard.press('Shift+Tab');await focused(focusTail,'Reverse focus trap');await page.keyboard.press('Tab');await focused(page.locator('#collapse-detail'),'Forward focus trap');
+ // A sync redraw keeps keyboard focus on buttons that have no id.
+ for(const [i,selector] of ['[data-task-status="onHold"]','.detail-actions [data-delete]'].entries()){
+  await page.locator(`.focus-inspector ${selector}`).focus();
+  await write([{op:'set',entity:'task',id:unique,field:'estimateMinutes',value:200+i}]);await page.waitForFunction(value=>document.querySelector('#estimate')?.value===value,String(200+i));
+  await focused(page.locator(`.focus-inspector ${selector}`),`Redraw keeps focus on ${selector}`);
+ }
  await page.locator('#detail-note').fill('大視窗備註\n第二行');await page.locator('#detail-note').blur();await stable();
  await field('plannedAt','2029-08-20 09:00');await page.locator('.focus-inspector').evaluate(e=>e.scrollTop=0);await shot('focus');
  await page.reload();await stable();assert(await page.locator('.focus-inspector').count()===1,'Refresh retains focus');

@@ -2,11 +2,23 @@
 
 繁體中文 | [English](README.en.md)
 
-TaskIndex 是一套可以自行架設的 GTD 任務管理工具，運行在你自己的 Cloudflare 帳號上。除了網頁版，它還有遠端 MCP 伺服器，讓 AI 也能讀寫你的任務。
+**架在你自己的 Cloudflare 帳號上的 GTD 任務管理工具，AI 也能讀寫你的任務。**<br>
+由 Jacob Hung 製作 · [官網](https://jacobhung.com/taskindex/) · [更新紀錄](CHANGELOG.md)
+
+<p>
+  <img src="docs/images/web-zh-TW.webp" width="640" alt="電腦上的網頁版：專案「搬家」的任務清單和任務詳情">
+  <img src="docs/images/phone-zh-TW.webp" width="188" alt="手機上的同一個專案">
+</p>
+
+除了網頁版，TaskIndex 還有遠端 MCP 伺服器，讓 Claude 這類 AI 也能幫你整理任務。
 
 整個系統是一個 Cloudflare Worker：交易日誌存在 SQLite Durable Object，附件存在 R2，同步核心用 TypeScript 寫成、可以移植，MCP 伺服器是無狀態的。內建每日 R2 備份，也可以選擇加密備份到 GitHub（見 [docs/backup.md](docs/backup.md)）。
 
 網頁版免費。iPhone App 是另一個產品，可能有部分功能需要付費（見下面的「iOS App」）。
+
+**開發方式：** 我決定功能、設計和驗收，程式大部分由 AI（Claude Code、Codex）撰寫。每次更新前都會跑自動測試。
+
+**需要幫忙時：** 程式有問題請開 [issue](https://github.com/jacobhungcom/taskindex/issues)。我不提供代管，也沒辦法個別協助架站；架設時遇到問題，請先看[疑難排解](#疑難排解)。
 
 中文版與[英文版](README.en.md)內容不一致時，以中文版為準。
 

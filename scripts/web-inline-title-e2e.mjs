@@ -22,6 +22,8 @@ const ops=async operations=>{
  const txs=(await pull.json()).transactions;
  const r=await fetch(`${base}/v1/tx`,{method:'POST',headers:{Authorization:`Bearer ${token}`,'Content-Type':'application/json'},body:JSON.stringify({transactions:[{id:crypto.randomUUID(),parents:txs.length?[txs.at(-1).id]:[],hlc:`${Date.now()}.0000.inline`,payload:{v:1,ops:operations}}]})});assert(r.ok,`write ${r.status}`);
 };
+// A sync redraw swaps the element for a new one: wait briefly for focus to settle instead of comparing the old node.
+const focused=async locator=>{for(let i=0;i<40;i++){if(await locator.evaluate(el=>el===document.activeElement))return;await page.waitForTimeout(50);}assert.fail(`Focus is not on ${locator}`);};
 const settled=()=>page.waitForFunction(()=>localStorage.getItem('gtd-web-pending')==='[]');
 try{
  // Authenticate through the local API, then use the actual web UI for all edits.
@@ -34,14 +36,14 @@ try{
  let saved=`${unique} saved`;await input().fill(saved);await input().press('Enter');await waitTitle(saved);assert.equal(await page.locator('#detail-name').inputValue(),saved);assert.equal(await page.locator('[data-row]').count(),count);assert.equal(await page.locator('.detail').count(),details);assert.equal(await page.locator('#new-task').isVisible(),newVisible);
  await settled();await page.reload();await waitTitle(saved);
  // An unselected row can enter via an actual double-click.
- await page.locator(`[data-row="${other}"] .task-open`).click();await title().dblclick();await input().waitFor();await input().fill(`${unique} canceled`);await input().press('Escape');await waitTitle(saved);assert(await row().locator('.task-open').evaluate(el=>el===document.activeElement));
+ await page.locator(`[data-row="${other}"] .task-open`).click();await title().dblclick();await input().waitFor();await input().fill(`${unique} canceled`);await input().press('Escape');await waitTitle(saved);await focused(row().locator('.task-open'));
  await page.keyboard.press('e');await input().fill(`${unique} blur`);await input().blur();saved=`${unique} blur`;await waitTitle(saved);
  await row().locator('.task-open').focus();await page.keyboard.press('e');await input().fill('   ');await input().blur();await waitTitle(saved);await settled();
  // Body Enter retains the existing sibling behavior.
  await page.evaluate(()=>document.activeElement?.blur());await page.keyboard.press('Enter');await page.locator('#new-task').waitFor();assert.equal(await page.locator('[data-row]').count(),count);await page.keyboard.press('Escape');
  // List-button Enter retains its existing inspector action.
  await row().locator('.task-open').focus();await page.keyboard.press('Enter');await page.locator('#detail-name').waitFor();
- await row().locator('.task-open').focus();await page.keyboard.press("'");assert(await page.locator('#detail-note').evaluate(el=>el===document.activeElement));
+ await row().locator('.task-open').focus();await page.keyboard.press("'");await focused(page.locator('#detail-note'));
  // Multiple selected rows collapse to a single selection without editing.
  await page.locator('#detail-note').blur();await page.waitForTimeout(100);
  await page.locator(`[data-row="${other}"] .task-copy strong`).click({modifiers:['ControlOrMeta']});
@@ -66,6 +68,6 @@ try{
  await input().dispatchEvent('compositionend');await input().press('Enter');saved=`${unique} 中文`;await waitTitle(saved);await settled();
  // Both translations exist in the actual rendered editor.
  await page.evaluate(()=>{localStorage.setItem('gtd-lang','en');});await page.reload();await waitTitle(saved);await title().click();await row().locator('.task-open').focus();await page.keyboard.press('e');assert.equal(await row().locator('.inline-title-line small').textContent(),'Enter to save · Esc to cancel');await input().press('Escape');
- await setViewport(page,{width:390,height:844});await page.evaluate(()=>location.hash='#/inbox');await title().waitFor();await title().click();await page.locator('#detail-name').waitFor();assert.equal(await input().count(),0);await page.locator('#detail-name').blur();await page.keyboard.press('e');assert.equal(await input().count(),0);assert(await page.locator('#detail-name').evaluate(el=>el===document.activeElement));await shot('mobile');
+ await setViewport(page,{width:390,height:844});await page.evaluate(()=>location.hash='#/inbox');await title().waitFor();await title().click();await page.locator('#detail-name').waitFor();assert.equal(await input().count(),0);await page.locator('#detail-name').blur();await page.keyboard.press('e');assert.equal(await input().count(),0);await focused(page.locator('#detail-name'));await shot('mobile');
  assert.deepEqual(errors,[],'Browser errors');console.log(`PASS web-inline-title-e2e\nSCREENSHOTS\n${shots.join('\n')}`);
 }catch(error){await shot('failure').catch(()=>{});console.error(shots.join('\n'));throw error;}finally{await browser.close();}
