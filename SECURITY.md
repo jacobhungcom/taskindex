@@ -23,7 +23,7 @@ Please do not test against deployments you do not own. Every TaskIndex installat
 
 ## Supported versions
 
-Only the latest commit on `main` gets fixes. Self-hosted installations get them by updating (see "To update later" in the README).
+Only the latest commit on `main` gets fixes. Self-hosted installations get them by updating (see "To update later" in the [README](README.en.md)).
 
 ## Keeping your own deployment safe
 
@@ -32,7 +32,7 @@ Only the latest commit on `main` gets fixes. Self-hosted installations get them 
 - Do not set `WEB_PASSWORD` on a new installation.
 - Give each AI client its own token, and revoke it in Settings when you stop using it.
 - Turn on authenticator codes or a passkey in Settings.
-- On the Workers Paid plan, set a spending limit and a budget alert (see "Keeping costs under control" in the README).
+- On the Workers Paid plan, set a spending limit and a budget alert (see "Keeping costs under control" in the [README](README.en.md)).
 - Update from time to time: `git pull`, `npm ci`, `npx wrangler deploy`.
 
 How sign-in, tokens and data are protected is described in [docs/security.md](docs/security.md).

@@ -1,146 +1,176 @@
 # TaskIndex
 
-English | [繁體中文](README.zh-TW.md)
+繁體中文 | [English](README.en.md)
 
-TaskIndex is a GTD task manager you host yourself, on your own Cloudflare account. It has a web app and a remote MCP server for AI clients. Under the hood: a Cloudflare Worker with a SQLite Durable Object transaction log, R2 attachments, a portable TypeScript sync core, and a stateless MCP server. Daily R2 backups and optional encrypted GitHub backups are built in (see [docs/backup.md](docs/backup.md)).
+TaskIndex 是一套可以自行架設的 GTD 任務管理工具，運行在你自己的 Cloudflare 帳號上。除了網頁版，它還有遠端 MCP 伺服器，讓 AI 也能讀寫你的任務。
 
-## For AI agents
+整個系統是一個 Cloudflare Worker：交易日誌存在 SQLite Durable Object，附件存在 R2，同步核心用 TypeScript 寫成、可以移植，MCP 伺服器是無狀態的。內建每日 R2 備份，也可以選擇加密備份到 GitHub（見 [docs/backup.md](docs/backup.md)）。
 
-If someone asked you, an AI agent, to deploy TaskIndex for them, follow "Deploy to your own Cloudflare account" below with these rules:
+網頁版免費。iPhone App 是另一個產品，可能有部分功能需要付費（見下面的「iOS App」）。
 
-1. **Stop before step 7 and hand it to the owner.** First-time setup claims the site, so the username and password belong to the owner. Do not pick them yourself or call the setup endpoint. Give the owner the address and tell them to fill in the page; if they want, ask which username they would like, but never ask for the password in chat.
-2. **Keep secrets out of chat.** Have the owner save the admin token and setup code from step 6 in their password manager. Do not repeat them in chat, notes or logs.
-3. **Two steps happen in the Cloudflare dashboard, by the owner.** Turning on R2 (step 4) asks for a payment method, and choosing a `workers.dev` subdomain (step 5) may need an interactive answer. Tell the owner before you get there.
-4. **On a machine without a browser, use an API token** instead of `wrangler login` (see step 2).
+中文版與[英文版](README.en.md)內容不一致時，以中文版為準。
 
-## Your data
+## 給 AI agent
 
-TaskIndex is a task list you run yourself. Before you put data in it:
+如果有人請你（AI agent）幫他部署 TaskIndex，照下面「部署到自己的 Cloudflare 帳號」的步驟做，並遵守這幾條：
 
-- **Do not store secrets.** Passwords, API keys, ID numbers, medical or financial records do not belong in a task list.
-- **AI clients see what you share with them.** When you connect an AI client to `/mcp`, the tasks it reads are sent to that AI provider under its terms.
-- **Data is not end-to-end encrypted.** Tasks and attachments are stored in your Cloudflare Durable Object and R2 bucket, protected by your account and tokens, but readable by code running in your Worker and, technically, by Cloudflare.
-- **Your deployment is yours to look after.** You keep the admin token safe, install updates and keep backups (see [SECURITY.md](SECURITY.md) and [docs/backup.md](docs/backup.md)). The software comes with no warranty (sections 7 and 8 of the [license](LICENSE)).
+1. **第 7 步之前停下來，交給使用者。** 誰完成首次設定，誰就是這個站的擁有者，所以帳號和密碼要由使用者決定。不要替使用者決定，也不要自己呼叫首次設定的端點。把網址交給使用者，請對方自己填；可以問想用什麼帳號，但絕對不要在對話裡問密碼。
+2. **秘密不進對話。** 請使用者把第 6 步的管理 token 和設定碼存進密碼管理器，不要寫進對話、筆記或紀錄。
+3. **有兩步要使用者在 Cloudflare 後台做。** 開啟 R2（第 4 步）會要求綁定付款方式；選 `workers.dev` 子網域（第 5 步）可能需要使用者親自回答。做到這兩步之前，先告訴使用者。
+4. **沒有瀏覽器的機器改用 API token**，不要用 `wrangler login`（見第 2 步）。
 
-## Deploy to your own Cloudflare account
+## 你的資料
 
-You need Node.js 22 or later (check with `node -v`; `nvm use` picks it up from `.nvmrc`), git and a free Cloudflare account. Everything runs in your own account: a new deployment starts with an empty database, and nobody else can see your data. It takes about 15 minutes.
+TaskIndex 網頁版由你自己架設和維護。放資料進去之前，請注意以下事項：
 
-Run every command below in the cloned folder, the one that contains `wrangler.jsonc`. There `npx wrangler` uses the Wrangler version this project installs and finds its settings.
+- **不要存機密。** 密碼、API 金鑰、身分證號、病歷或財務紀錄不該放在任務清單裡。
+- **AI 看得到你分享給它的內容。** 把 AI 連上 `/mcp` 後，它讀到的任務會傳給那家 AI 服務，並依該服務的條款處理。
+- **資料沒有端對端加密。** 任務和附件存在你的 Cloudflare Durable Object 與 R2 bucket，受你的帳號和 token 保護。不過 Worker 裡執行的程式讀得到這些資料，技術上 Cloudflare 也讀得到。
+- **維護要靠你自己。** 管理 token 要自己保管，更新要自己裝，備份也要自己顧（見 [SECURITY.md](SECURITY.md) 與 [docs/backup.md](docs/backup.md)）。本開源專案不提供任何擔保（[授權條款](LICENSE)第 7、8 條）。
 
-1. Get the code. Replace the two placeholders with this repository's URL and the folder git creates. `npm ci` is done when it ends without an error.
+## 部署到自己的 Cloudflare 帳號
+
+需要 Node.js 22 以上（用 `node -v` 檢查；`nvm use` 會讀 `.nvmrc`）、git，以及免費的 Cloudflare 帳號。所有東西都在你自己的帳號裡執行，新部署的資料庫是空的，別人看不到你的資料。整個過程大約 15 分鐘。
+
+以下指令都在 clone 下來的資料夾（有 `wrangler.jsonc` 的那層）執行。這樣 `npx wrangler` 才會用本專案安裝的 Wrangler 版本，也才讀得到設定。
+
+1. 取得程式碼。把兩個佔位文字換成本 repo 的網址和 git 建立的資料夾。`npm ci` 跑完沒有錯誤就可以繼續。
 
    ```sh
-   git clone <this repository's URL>
-   cd <the cloned folder>
+   git clone <本 repo 的網址>
+   cd <clone 下來的資料夾>
    npm ci
    ```
 
-2. Log in to Cloudflare. `login` opens your browser to approve access; `whoami` then shows the account you will deploy to.
+2. 登入 Cloudflare。`login` 會打開瀏覽器請你授權；`whoami` 會顯示要部署到哪個帳號。
 
    ```sh
    npx wrangler login
    npx wrangler whoami
    ```
 
-   - **No browser on this machine** (a remote server, CI, or an AI agent's computer): `wrangler login` waits for a browser on the same machine and times out. Use an API token instead. In the dashboard open My Profile › API Tokens › Create Token, start from the "Edit Cloudflare Workers" template and check it includes Workers R2 Storage: Edit, then run `export CLOUDFLARE_API_TOKEN=<the token>` before the commands below.
-   - **Several accounts:** if `whoami` lists more than one, choose the one to deploy to with `export CLOUDFLARE_ACCOUNT_ID=<its Account ID>`.
+   - **這台機器沒有瀏覽器**（遠端伺服器、CI、AI agent 的電腦）：`wrangler login` 會一直等同一台機器上的瀏覽器，最後逾時。改用 API token：在後台 My Profile › API Tokens › Create Token，從「Edit Cloudflare Workers」範本開始，確認包含 Workers R2 Storage: Edit，然後在執行下面的指令前先 `export CLOUDFLARE_API_TOKEN=<token>`。
+   - **有多個帳號：** `whoami` 列出不只一個時，用 `export CLOUDFLARE_ACCOUNT_ID=<Account ID>` 指定要部署的帳號。
 
-3. Optional: choose your own names in `wrangler.jsonc`. `name` is the Worker name and becomes part of your address (`https://NAME.YOUR-SUBDOMAIN.workers.dev`); `bucket_name` under `r2_buckets` is where attachments go. The defaults work if you have nothing with those names yet. Decide now: once you have data, a new name means a new, empty Worker or bucket.
+3. 選用：在 `wrangler.jsonc` 改成自己想要的名稱。`name` 是 Worker 名稱，會成為網址的一部分（`https://NAME.YOUR-SUBDOMAIN.workers.dev`）；`r2_buckets` 底下的 `bucket_name` 是附件存放處。帳號裡沒有同名的 Worker 或 bucket 的話，用預設值就可以。要改請現在改：有資料之後才換名稱，會變成一個全新的空 Worker 或 bucket。
 
-4. Turn on R2, then create the attachment bucket.
+4. 開啟 R2，再建立附件 bucket。
 
-   - **Turn on R2 first** if this account has never used it: in the [Cloudflare dashboard](https://dash.cloudflare.com/) open R2 Object Storage and follow the steps. Until you do, the command below fails with "Please enable R2 through the Cloudflare Dashboard" (code 10042).
-   - **Heads-up on cost:** R2 is a paid service with a free monthly allowance, and turning it on asks for a payment method even if you never go over. A personal task list with attachments normally stays well inside the free allowance (the author has not gone over it), but check Keeping costs under control below and set a budget alert.
-   - **Use your bucket name:** if you changed `bucket_name` in step 3, put that name in place of `gtd-attachments`.
-   - **Answer "no" if Wrangler offers to add the bucket to your configuration** ("Would you like Wrangler to add it on your behalf?"). `wrangler.jsonc` already has it as `ATTACHMENTS`; a "yes" adds a second binding the app does not use.
+   - **先開啟 R2**（這個帳號沒用過 R2 的話）：在 [Cloudflare 後台](https://dash.cloudflare.com/) 打開 R2 Object Storage，照步驟開啟。沒開之前，下面的指令會失敗，訊息是「Please enable R2 through the Cloudflare Dashboard」（code 10042）。
+   - **費用提醒：** R2 是付費服務，每月有免費額度；就算用量從沒超過，開啟時也會要求綁定付款方式。個人的任務清單加附件通常遠低於免費額度（作者自己用到現在都沒超過），但還是建議看一下下面的「控制費用」，並設定預算警示。
+   - **用你的 bucket 名稱：** 第 3 步改過 `bucket_name` 的話，把指令裡的 `gtd-attachments` 換成你的名稱。
+   - **Wrangler 問要不要幫你加設定時選「否」**（「Would you like Wrangler to add it on your behalf?」）。`wrangler.jsonc` 已經用 `ATTACHMENTS` 設定好了；選「是」會多出一個程式用不到的綁定。
 
    ```sh
    npx wrangler r2 bucket create gtd-attachments
    ```
 
-5. Deploy. If your account has no `workers.dev` subdomain yet, Wrangler asks you to pick one; run this in an interactive terminal, because in a script or an agent session the question is answered "no" and the deploy stops. You can also pick the subdomain first in the dashboard (Workers & Pages). At the end it prints your address, `https://NAME.YOUR-SUBDOMAIN.workers.dev`; note it. Opening it takes you to the app at `/app/`.
+5. 部署。如果帳號還沒有 `workers.dev` 子網域，Wrangler 會請你選一個；這一步請在互動式終端機執行；在腳本或 AI agent 的環境裡，這個問題會自動回答「否」，部署就會停住。也可以先到後台（Workers & Pages）選好子網域。部署完會印出你的網址 `https://NAME.YOUR-SUBDOMAIN.workers.dev`，請記下來。打開後會進到 `/app/`。
 
    ```sh
    npx wrangler deploy
    ```
 
-   Until step 6 is done, the site refuses first-time setup, so nobody can claim your instance before you do.
+   做完第 6 步之前，網站會拒絕首次設定，所以不會有人搶先佔用你的站。
 
-6. Set three secrets. Each `secret put` asks for a value and hides what you paste: paste it and press Enter. A secret takes effect right away, without another deploy.
+6. 設定三個 secret。每次執行 `secret put` 都會請你輸入值，貼上時畫面不會顯示，貼好直接按 Enter。secret 會立刻生效，不用重新部署。
 
    ```sh
-   openssl rand -hex 32                     # prints a random admin token: save it in your password manager first
-   npx wrangler secret put ADMIN_TOKEN      # paste that token
-   openssl rand -hex 16                     # prints a random setup code: save it too
-   npx wrangler secret put SETUP_CODE       # paste that code; it is only used once, in step 7
-   npx wrangler secret put PUBLIC_APP_URL   # your address from step 5, e.g. https://NAME.YOUR-SUBDOMAIN.workers.dev (no /app/)
+   openssl rand -hex 32                     # 印出隨機的管理 token：先存進密碼管理器
+   npx wrangler secret put ADMIN_TOKEN      # 貼上那個 token
+   openssl rand -hex 16                     # 印出隨機的設定碼：也存起來
+   npx wrangler secret put SETUP_CODE       # 貼上設定碼；只在第 7 步用一次
+   npx wrangler secret put PUBLIC_APP_URL   # 第 5 步的網址，例如 https://NAME.YOUR-SUBDOMAIN.workers.dev（不含 /app/）
    ```
 
-   Keep the admin token: you need it to connect AI clients and to get back into your account if you lose your password. Paste values without extra spaces. Use a long random setup code, not a short memorable one: until you finish step 7, anyone who knows your address and guesses the code could create the account first. Do not set `WEB_PASSWORD` on a new installation; it turns first-time setup off.
+   管理 token 要留著，連接 AI 和忘記密碼時救回帳號都會用到。貼上時不要多帶空白。設定碼請用夠長的隨機值，不要用好記的短碼，因為在你完成第 7 步之前，知道網址又猜中設定碼的人可以搶先建立帳號。新安裝不要設定 `WEB_PASSWORD`，它會關閉首次設定。
 
-7. Open `https://NAME.YOUR-SUBDOMAIN.workers.dev/app/` (with the trailing slash). The page is titled "First-time setup" and has four fields: Username (3 to 32 characters: letters, digits, `.`, `_`, `-`), Password (at least 12 characters), Setup code, and Confirm new password (the same password again). Do this right after step 6. When it works, your empty list opens. If it does not, find the message in Troubleshooting below.
+7. 打開 `https://NAME.YOUR-SUBDOMAIN.workers.dev/app/`（結尾要有斜線）。網頁介面預設是英文，標題是「First-time setup」（首次設定），有四個欄位：Username（帳號，3 到 32 字元：英文字母、數字、`.`、`_`、`-`）、Password（密碼，至少 12 字元）、Setup code（設定碼）、Confirm new password（再輸入一次密碼）。第 6 步做完就接著做這一步。成功的話會看到空的任務清單；沒成功就到下面的「疑難排解」找對應的訊息。
 
-   Choose the username and password yourself: this step makes you the owner. If an AI agent is deploying for you, it should stop here and let you fill in the page. To change the username or password later, open Settings › Account & Security.
+   帳號和密碼請自己決定，完成這一步後，你就是這個站的擁有者。如果是 AI agent 幫你部署，它應該在這裡停下來，讓你自己填。之後要改帳號或密碼，請到設定 › 帳號與安全。
 
-8. Optional: turn on authenticator codes or a passkey in Settings; connect an AI client to `/mcp` (see Remote MCP below). Passkeys belong to the address you create them on: if you later move to a custom domain, set `PUBLIC_APP_URL` to it and create the passkey there.
+8. 選用：在設定裡開啟驗證碼或 passkey；把 AI 連上 `/mcp`（見下面的「遠端 MCP」）。passkey 會綁定建立時的網址，之後改用自訂網域的話，把 `PUBLIC_APP_URL` 設成新網域，並在新網域重新建立 passkey。
 
-To check the Worker is up: `curl https://NAME.YOUR-SUBDOMAIN.workers.dev/health` answers `{"ok":true}`. That only means the Worker answers; it does not check your secrets.
+檢查 Worker 有沒有在跑：`curl https://NAME.YOUR-SUBDOMAIN.workers.dev/health` 會回 `{"ok":true}`。這只代表 Worker 有回應，不會檢查 secret 設得對不對。
 
-To update later: read [CHANGELOG.md](CHANGELOG.md) for anything extra to do, then `git pull`, `npm ci`, `npx wrangler deploy`, then reload `/app/` with a hard refresh (Shift and the reload button) so the browser loads the new version. Your data lives in your Durable Object and R2 bucket, not in the code, so it stays; secrets stay too.
+之後要更新：先看 [CHANGELOG.md](CHANGELOG.md) 有沒有額外步驟，再執行 `git pull`、`npm ci`、`npx wrangler deploy`，再用強制重新整理（Shift 加重新整理鍵）打開 `/app/`，讓瀏覽器載入新版。資料存在 Durable Object 和 R2 bucket，不在程式碼裡，更新後都會保留，secret 也一樣。
 
-## Keeping costs under control
+## 控制費用
 
-- **The Workers Free plan is enough for one person.** On Free, going over a daily limit makes requests fail until 00:00 UTC; it never creates a charge.
-- **On the Workers Paid plan, usage above the included amounts is billed.** In the Cloudflare dashboard, set a spending limit (Billing › Spend Management) and a budget alert (Billing › Billable Usage › Create budget alert). The spending limit does not cover R2; the budget alert does. Blocking takes a little time, so a limit is not an exact cap.
-- **What the app already does:** sign-in endpoints allow about 30 requests a minute per IP address (Cloudflare counts per location, so a burst can get a few more through); a token only works for `me` and for users created with `POST /admin/tokens`, so made-up tokens cannot create new storage; attachments need a token and have a size limit; static files are free; preview URLs are turned off.
-- **R2 needs a payment method.** It has a free monthly allowance; a personal task list normally stays inside it. The budget alert above covers R2, so set one even on the Free plan.
-- **To see your usage:** Workers & Pages › your Worker › Metrics, and R2 › your bucket › Metrics.
+- **一個人用，Workers 免費方案就夠。** 免費方案超過每日額度時，請求會失敗到 UTC 00:00 為止，不會產生費用。
+- **Workers 付費方案超過內含額度會計費。** 在 Cloudflare 後台設定支出上限（Billing › Spend Management）和預算警示（Billing › Billable Usage › Create budget alert）。支出上限不包含 R2，預算警示則包含。封鎖需要一點時間，實際費用可能會超過上限。
+- **程式本身已經做的事：** 登入類端點每個 IP 每分鐘約 30 次（Cloudflare 依機房分開計算，瞬間爆量可能多過幾次）；token 只能用在 `me` 和用 `POST /admin/tokens` 建立過的使用者，亂編的 token 不能建立新的儲存空間；附件需要 token 且有大小上限；靜態檔案免費；預覽網址已關閉。
+- **R2 需要綁定付款方式。** 每月有免費額度，個人任務清單通常用不到上限。上面的預算警示包含 R2，即使用免費方案也建議設定。
+- **查看用量：** Workers & Pages › 你的 Worker › Metrics，以及 R2 › 你的 bucket › Metrics。
 
-## Troubleshooting
+## 疑難排解
 
-The web app is in English unless you switch it; the messages below are what it shows.
+網頁介面預設是英文，可以在設定裡切換成繁體中文。下表列出兩種語言的訊息。
 
-| What you see | Why | What to do |
+| 看到什麼 | 原因 | 怎麼做 |
 | --- | --- | --- |
-| `r2 bucket create` fails and mentions enabling R2 (code 10042) | R2 is not turned on for this account | Turn on R2 in the Cloudflare dashboard (R2 Object Storage; it asks for a payment method), then run step 4 again |
-| `wrangler login` times out | No browser on this machine | Use an API token instead (step 2) |
-| `wrangler deploy` stops at the `workers.dev` subdomain question | Not an interactive terminal | Run it in a terminal yourself, or pick the subdomain in the dashboard first (Workers & Pages) |
-| You want a different username or password | | Settings › Account & Security |
-| `wrangler deploy` fails and names the R2 bucket | The bucket does not exist in this account, or its name differs from `bucket_name` | Check `npx wrangler whoami`, then run step 4 with the name in `wrangler.jsonc` |
-| `wrangler deploy` fails about migrations or Durable Objects | `migrations` in `wrangler.jsonc` was edited | Never edit `migrations`; put the block back as it is in this repo and deploy again |
-| `wrangler deploy` stops while building (`build:web`, esbuild) | Node.js older than 22, or `npm ci` was skipped | Install Node.js 22, run `npm ci`, deploy again |
-| `wrangler` says you are not logged in, uses the wrong account, or cannot find `wrangler.jsonc` | Login expired, several accounts, or you are in another folder | Go to the cloned folder; `npx wrangler login`, then `npx wrangler whoami` |
-| The address shows "Not found" or a blank page | Old browser copy, or the app did not load | Open `https://NAME.YOUR-SUBDOMAIN.workers.dev/app/` with the trailing slash and hard-refresh. `npx wrangler tail` does not show these page loads |
-| "Setup is unavailable. Ask the owner to configure a setup code." | `SETUP_CODE` is not set (you are the owner) | `npx wrangler secret put SETUP_CODE`, then submit the form again |
-| "Login details are incorrect." on the First-time setup page | The setup code does not match | Paste the saved code again. If it is lost, set a new one with `npx wrangler secret put SETUP_CODE` |
-| "Unable to complete the request. Please try again." on the First-time setup page | The two passwords differ, or the username breaks the rule in step 7 | Fix the fields and submit again |
-| "Too many attempts. Try again in 15 minutes, or use a passkey." | 5 wrong passwords or setup codes from one address in 5 minutes, or 50 in total in 15 minutes | Wait 15 minutes. Setting a new `SETUP_CODE` does not lift the lock |
-| "Too many requests from this network. Wait a minute and try again." | More than 30 sign-in requests in a minute from one IP address | Wait a minute. If it keeps happening, someone on that network (or an attacker) is sending many requests; check Settings › Devices & Connections › Security history |
-| The page says "Log in to view your actions" or "First-time setup is closed. Please log in." on a new installation | Setup is already done, or closed by a `WEB_PASSWORD` secret or a token made with `POST /admin/tokens` | Log in with the account you created. On an installation with no data you can remove `WEB_PASSWORD` with `npx wrangler secret delete WEB_PASSWORD` |
-| Lost password (and second factor) | | Get a reset code with the command below, then follow the steps under it |
-| Lost the admin token | | Make a new one with `openssl rand -hex 32`, then `npx wrangler secret put ADMIN_TOKEN`; the old one stops working, signed-in devices keep working |
-| Due-date notifications have no links | `PUBLIC_APP_URL` is missing or not `https://` | `npx wrangler secret put PUBLIC_APP_URL` |
-| Anything else | | Watch the live log with `npx wrangler tail` while you reproduce it, and check `/health` |
+| `r2 bucket create` 失敗並提到要開啟 R2（code 10042） | 這個帳號還沒開啟 R2 | 在 Cloudflare 後台開啟 R2（R2 Object Storage，會要求綁定付款方式），再做一次第 4 步 |
+| `wrangler login` 逾時 | 這台機器沒有瀏覽器 | 改用 API token（第 2 步） |
+| `wrangler deploy` 停在 `workers.dev` 子網域的問題 | 不是互動式終端機 | 自己在終端機執行，或先到後台（Workers & Pages）選好子網域 |
+| 想換帳號名稱或密碼 | | 設定 › 帳號與安全 |
+| `wrangler deploy` 失敗並提到 R2 bucket 名稱 | 這個帳號沒有該 bucket，或名稱和 `bucket_name` 不同 | 用 `npx wrangler whoami` 確認帳號，再用 `wrangler.jsonc` 裡的名稱做第 4 步 |
+| `wrangler deploy` 失敗並提到 migrations 或 Durable Objects | `wrangler.jsonc` 的 `migrations` 被改過 | 不要改 `migrations`；改回這個 repo 裡的內容再部署 |
+| `wrangler deploy` 在打包時停住（`build:web`、esbuild） | Node.js 版本低於 22，或沒有跑 `npm ci` | 安裝 Node.js 22，跑 `npm ci`，再部署 |
+| `wrangler` 說你沒登入、用錯帳號，或找不到 `wrangler.jsonc` | 登入過期、有多個帳號，或你在別的資料夾 | 回到 clone 下來的資料夾；`npx wrangler login`，再 `npx wrangler whoami` |
+| 網址顯示「Not found」或空白頁 | 瀏覽器用了舊的副本，或 App 沒載入 | 打開結尾有斜線的 `https://NAME.YOUR-SUBDOMAIN.workers.dev/app/` 並強制重新整理。`npx wrangler tail` 看不到這類頁面載入 |
+| 「Setup is unavailable. Ask the owner to configure a setup code.」／「目前無法建立帳號，請部署者先設定設定碼。」 | 沒有設定 `SETUP_CODE`（部署者就是你） | `npx wrangler secret put SETUP_CODE`，再送出一次表單 |
+| 首次設定頁出現「Login details are incorrect.」／「登入資料不正確。」 | 設定碼不對 | 重新貼上存好的設定碼。弄丟了就用 `npx wrangler secret put SETUP_CODE` 設新的 |
+| 首次設定頁出現「Unable to complete the request. Please try again.」／「無法完成，請稍後再試。」 | 兩次密碼不同，或帳號不符合第 7 步的規則 | 修正欄位再送出 |
+| 「Too many attempts. Try again in 15 minutes, or use a passkey.」／「嘗試次數過多，請於 15 分鐘後再試，或使用 passkey。」 | 同一個 IP 在 5 分鐘內輸錯 5 次密碼或設定碼，或所有來源在 15 分鐘內合計錯 50 次 | 等 15 分鐘。設新的 `SETUP_CODE` 不會解除鎖定 |
+| 「Too many requests from this network. Wait a minute and try again.」／「這個網路的請求太多，請等一分鐘再試。」 | 同一個 IP 一分鐘內超過 30 次登入類請求 | 等一分鐘。如果一直發生，代表那個網路上有人（或攻擊者）在大量送出請求，可以到 設定 › 裝置與連線 › 安全紀錄 查看 |
+| 新安裝卻顯示「Log in to view your actions」（登入以查看你的任務）或「First-time setup is closed. Please log in.」／「首次設定已關閉，請登入。」 | 已經設定過，或被 `WEB_PASSWORD` secret、用 `POST /admin/tokens` 建立的 token 關閉 | 用你建立的帳號登入。沒有資料的安裝可以用 `npx wrangler secret delete WEB_PASSWORD` 移除 `WEB_PASSWORD` |
+| 忘記密碼（和第二道驗證） | | 用下面的指令取得重設碼，再照指令下方的步驟做 |
+| 弄丟管理 token | | 用 `openssl rand -hex 32` 產生新的，再 `npx wrangler secret put ADMIN_TOKEN`；舊的立即失效，已登入的裝置不受影響 |
+| 到期通知沒有連結 | `PUBLIC_APP_URL` 沒設或不是 `https://` | `npx wrangler secret put PUBLIC_APP_URL` |
+| 其他狀況 | | 重現問題時用 `npx wrangler tail` 看即時日誌，並檢查 `/health` |
 
-Reset code for a lost password:
+忘記密碼時取得重設碼：
 
 ```sh
 curl -X POST https://NAME.YOUR-SUBDOMAIN.workers.dev/admin/recovery -H "Authorization: Bearer YOUR-ADMIN-TOKEN"
 ```
 
-It answers `{"resetCode":"...","expiresInSeconds":900}`; `{"error":"Unauthorized"}` means the admin token is wrong. Then:
+回應是 `{"resetCode":"...","expiresInSeconds":900}`；回 `{"error":"Unauthorized"}` 代表管理 token 不對。接著：
 
-1. On the login page choose "Use reset code", paste the `resetCode` value and press "Log In". The code works once, for 15 minutes; asking for a new one cancels the old one.
-2. Settings opens with "Set a new password to finish account recovery." Set the new password there.
+1. 在登入頁選「Use reset code」（使用重設碼），貼上 `resetCode` 的值，按「Log In」（登入）。重設碼只能用一次、15 分鐘內有效；再申請一個新的，舊的就失效。
+2. 設定頁會打開並顯示「Set a new password to finish account recovery.」（請設定新密碼以完成帳號救援。），在那裡設定新密碼。
 
-More answers in the [FAQ](FAQ.md).
+更多問答見 [FAQ](FAQ.md)（英文）。
 
-## Local development (for contributors)
+## 使用網頁版
 
-Before sending a pull request, read [CONTRIBUTING.md](CONTRIBUTING.md).
+網頁有收件匣、日曆、已標旗、專案、標籤、已完成與已放棄、已刪除及衝突等檢視。任務可以編輯名稱、日期、旗標、位置、標籤、備註，以及四種狀態（進行中、暫停、完成、放棄）。專案、資料夾和標籤在側欄建立與編輯。搜尋涵蓋任務名稱、備註和已刪除的項目。完成或刪除後，通知裡有「復原」。其他裝置的修改會即時出現；離線時的修改會在恢復連線後依序補送。
 
-Requires Node.js 22 and npm. From the repository root:
+收件匣與專案頁用樹狀顯示子任務，可以展開或收合。把任務拖到另一列的上緣或下緣可以改順序，拖到中間會變成那一列的子任務，也可以拖到側欄的專案或標籤。專案、資料夾、標籤可以在側欄拖拉排序或移進上一層。按住 `⌘`／`Ctrl` 點擊可以多選，按住 `Shift` 可以連選；拖其中一列會一起移動。拖拉後的通知有「復原」。手機上可以在任務詳細資料用「移到…」，專案資訊裡有「移到資料夾…」。
+
+鍵盤快捷鍵：
+
+| 按鍵 | 操作 |
+| --- | --- |
+| `⌘K`／`Ctrl+K` | 指令面板，可以跳到檢視、專案、標籤或任務 |
+| `⌘K`／`Ctrl+K` →「移到…」 | 把選取的任務移到專案或收件匣 |
+| `N` | 快速新增任務 |
+| `/` | 搜尋任務 |
+| `↑`／`↓` | 在清單中移動選取 |
+| `Enter` | 在選取的任務下方新增同層任務 |
+| `⇧I`（`Shift+I`） | 顯示或隱藏任務詳細資料 |
+| `⌥↑`／`⌥↓`（Windows 用 `Alt`） | 把任務在同一層內上移或下移一格 |
+| `⌥→`／`⌥←`（Windows 用 `Alt`） | 把任務縮排成上一個任務的子任務，或升回上一層 |
+| `Space`、`F`、`Backspace` | 完成或取消完成、切換旗標、刪除選取的任務 |
+| `Esc`、`?` | 關閉詳細資料或浮層、顯示快捷鍵說明 |
+
+文字欄位有焦點時，單鍵快捷鍵不會觸發；`Esc` 和 `⌘K`／`Ctrl+K` 仍然有效。目前的檢視和選取的任務會寫進網址 hash，重新整理或按上一頁會回到同一個畫面。登出會作廢這個瀏覽器的 token；如果還有修改沒同步，App 會先問你。
+
+## 本機開發（想改程式的人再看）
+
+只是要架來用的話，可以跳過這一節。想把修改送回這個專案，請先讀 [CONTRIBUTING.md](CONTRIBUTING.md)（英文）。
+
+需要 Node.js 22 和 npm。在 repo 根目錄執行：
 
 ```sh
 npm ci
@@ -148,72 +178,48 @@ npm run setup
 npm run dev
 ```
 
-Open `http://127.0.0.1:8787/app/`, enter the local setup code printed by setup, and choose a username and password (at least 12 characters). Setup creates `.dev.vars` with random `ADMIN_TOKEN` and `SETUP_CODE`, without `WEB_PASSWORD`. It refuses to overwrite an existing file, never prints the admin token, and creates the file with owner-only permissions. Keep it private; it is ignored by Git. Existing installations should keep their current `.dev.vars` and use their existing login.
+打開 `http://127.0.0.1:8787/app/`，輸入 setup 印出的本機設定碼，自選帳號和密碼（至少 12 字元）。setup 會建立 `.dev.vars`，內含隨機的 `ADMIN_TOKEN` 和 `SETUP_CODE`，不含 `WEB_PASSWORD`。它不會覆寫既有的檔案、不會印出管理 token，建立的檔案只有擁有者能讀。這個檔案要保密，Git 已經忽略它。既有的安裝請保留原本的 `.dev.vars`，沿用原本的登入。
 
-Worker configuration:
+Worker 設定：
 
-| Binding | Purpose |
+| Binding | 用途 |
 | --- | --- |
-| `PUBLIC_APP_URL` (secret) | Your public site origin, without `/app/`. HTTPS, or HTTP on localhost/127.0.0.1. Missing/invalid values omit notification links and use a generic geocoder User-Agent. |
-| `DEFAULT_USERNAME` (optional secret) | Legacy `WEB_PASSWORD` fallback username; defaults to `admin`. Stored account usernames take precedence. |
-| `SETUP_CODE` (secret) | Required code for first account creation, including localhost when configured. Configure with `wrangler secret put SETUP_CODE` for your own deployment. Without it, remote first-time setup is refused; localhost/127.0.0.1 may initialize without a code. Existing accounts do not need it to log in. |
-| `ADMIN_TOKEN` (secret) | Administration credential; generated locally by setup. Never publish it. |
-| `WEB_PASSWORD` (optional legacy secret) | Existing installations only. New installations use first-time setup; setting this value disables that setup flow. |
+| `PUBLIC_APP_URL`（secret） | 你網站的網址，不含 `/app/`。要 HTTPS，或 localhost／127.0.0.1 的 HTTP。沒設或格式不對時，通知不附連結，地理編碼改用通用的 User-Agent。 |
+| `DEFAULT_USERNAME`（選用 secret） | 舊版 `WEB_PASSWORD` 登入用的帳號，預設 `admin`。已建立的帳號優先。 |
+| `SETUP_CODE`（secret） | 建立第一個帳號時必填的設定碼，有設定的話，localhost 也要輸入設定碼。自己的部署用 `wrangler secret put SETUP_CODE` 設定。沒設時遠端拒絕首次設定；localhost／127.0.0.1 可以不用設定碼。已建立的帳號登入不需要它。 |
+| `ADMIN_TOKEN`（secret） | 管理用憑證；本機由 setup 產生。絕對不要公開。 |
+| `WEB_PASSWORD`（選用的舊版 secret） | 只給既有安裝用。新安裝用首次設定；設了這個值會關閉首次設定。 |
 
-Locally these values live in `.dev.vars`; in production set them with `npx wrangler secret put`, as in the deploy steps above. The local setup script does not create Cloudflare resources, deploy, or modify Wrangler configuration. Wrangler uses local Durable Object and R2 simulations during `npm run dev`.
+本機這些值放在 `.dev.vars`；正式環境照上面部署步驟用 `npx wrangler secret put` 設定。本機 setup 腳本不會建立 Cloudflare 資源、不會部署、也不會改 Wrangler 設定。`npm run dev` 時 Wrangler 用本機模擬的 Durable Object 和 R2。
 
-## Tests
+## 測試
 
-- All tests: `npm test`
-- One test file: `npx vitest run test/api.test.ts`
-- One named test: `npx vitest run test/api.test.ts -t 'requires a live token'`
-- Type check: `npx tsc --noEmit`
-- Local MCP end-to-end smoke: `ADMIN_TOKEN=... node scripts/mcp-smoke.mjs` (requires local Wrangler)
-- All smoke and browser end-to-end tests: `./scripts/e2e-all.sh` (needs Playwright Chromium, `age`/`age-keygen`, and a `WEB_PASSWORD` line with any local test password in `.dev.vars`; it lists anything missing before it starts)
+- 全部測試：`npm test`
+- 單一測試檔：`npx vitest run test/api.test.ts`
+- 單一測試：`npx vitest run test/api.test.ts -t 'requires a live token'`
+- 型別檢查：`npx tsc --noEmit`
+- 本機 MCP 端對端 smoke：`ADMIN_TOKEN=... node scripts/mcp-smoke.mjs`（需要本機 Wrangler）
+- 全部 smoke 與瀏覽器端對端測試：`./scripts/e2e-all.sh`（需要 Playwright Chromium、`age`／`age-keygen`，以及 `.dev.vars` 裡的一行 `WEB_PASSWORD`，填任何本機測試密碼；開始前會列出缺少的東西）
 
-Tests use Cloudflare's Vitest plugin and local bindings. In a second terminal, with `wrangler dev` running, run the curl smoke test with the same admin secret as `.dev.vars`:
+測試使用 Cloudflare 的 Vitest 外掛和本機 binding。另開一個終端機，在 `wrangler dev` 執行中時，用和 `.dev.vars` 相同的管理 secret 跑 curl smoke 測試：
 
 ```sh
 ADMIN_TOKEN='replace-with-a-long-random-secret' ./scripts/smoke.sh
 ```
 
-Set `BASE_URL` if the local Worker uses a different address. Each step prints PASS or FAIL and exits nonzero on failure.
+本機 Worker 用別的位址時設定 `BASE_URL`。每一步會印 PASS 或 FAIL，失敗時以非零狀態結束。
 
-`e2e-all.sh` gives smoke, MCP smoke and each browser test its own fresh Wrangler `--persist-to` folder and starts a local server for it; each browser test runs twice on the same database. Keeping them apart stops old test data from piling up in the sidebar and test names from clashing. Screenshots and Wrangler logs go to the system temp folder. Scripts that write test data refuse any `BASE_URL` that is not localhost: never run them against a real deployment.
+`e2e-all.sh` 會替 smoke、MCP smoke 和每支瀏覽器測試各建一個全新的 Wrangler `--persist-to` 資料夾並啟動本機伺服器；每支瀏覽器測試在同一個資料庫跑兩次。分開跑可以避免舊的測試資料堆在側欄、測試名稱互撞。截圖和 Wrangler 日誌存在系統暫存資料夾。會寫入測試資料的腳本只接受 localhost 的 `BASE_URL`。絕對不要對真正的部署執行。
 
-## API notes
+## API 說明
 
-Create a device or AI token with `POST /admin/tokens`, using `Authorization: Bearer <ADMIN_TOKEN>` and body `{"kind":"device","name":"my-device"}`. Optional `userId` defaults to `me`; another `userId` is registered when its first token is created, and tokens for unregistered names are refused. Save the returned token: its plaintext is returned only at creation. Revoke it with `POST /admin/tokens/<id>/revoke`. Send a device token in the Bearer header for `/v1/tx` and attachments. AI tokens work only on `/mcp`. `deviceId` on stored transactions comes from the token ID, never the request body. Attachment names are lowercase SHA-256 hex digests of the uploaded bytes.
+用 `POST /admin/tokens` 建立裝置或 AI token，帶 `Authorization: Bearer <ADMIN_TOKEN>`，body 是 `{"kind":"device","name":"my-device"}`。選用的 `userId` 預設 `me`；其他 `userId` 會在建立第一個 token 時登記，沒登記的名稱會被拒絕。回傳的 token 要存好，明文只會在建立時回傳一次。用 `POST /admin/tokens/<id>/revoke` 作廢。`/v1/tx` 和附件要在 Bearer header 放裝置 token；AI token 只能用在 `/mcp`。交易裡的 `deviceId` 取自 token ID，不信任 request body。附件名稱是上傳內容的小寫 SHA-256 十六進位雜湊。
 
-Browser WebSockets cannot set an Authorization header, so first call `POST /v1/ws-ticket` with the Bearer token. It returns `{ticket, expiresAt}`: a ticket valid for 60 seconds and usable once. Then connect to `/v1/ws?ticket=<ticket>`. Long-lived tokens are never accepted in the URL. A revoked token's unused tickets stop working. The WebSocket sends `{"type":"head","head":<seq>,"lastTxId":"..."}` when new transactions are committed.
+瀏覽器的 WebSocket 不能設定 Authorization header，所以先用 Bearer token 呼叫 `POST /v1/ws-ticket`。它回傳 `{ticket, expiresAt}`：60 秒內有效、只能用一次的票證。再連到 `/v1/ws?ticket=<ticket>`。網址裡永遠不接受長期 token。token 作廢後，還沒用的票證也會失效。有新交易寫入時，WebSocket 會送出 `{"type":"head","head":<seq>,"lastTxId":"..."}`。
 
-## Using the web app
+## 遠端 MCP
 
-The web app has Inbox, Calendar, Flagged, Projects, Tags, Completed and Dropped, Deleted and Conflicts views. A task has a name, dates, a flag, a location, tags, a note and one of four states (active, on hold, completed, dropped). Projects, folders and tags are created and edited in the sidebar. Search covers task names, notes and deleted items. Completing or deleting shows a notice with Undo. Changes from other devices appear right away; changes made offline are sent in order once you are back online.
-
-Inbox and project views show subtasks as a tree you can expand or collapse. Drag a task onto the top or bottom edge of another row to reorder, onto its middle to make it a subtask, or onto a project or tag in the sidebar. Projects, folders and tags can be reordered or nested by dragging in the sidebar. `⌘`/`Ctrl`-click selects several tasks and `Shift`-click selects a range; dragging one row moves them all. After a drag, the notice offers Undo. On a phone, use "Move to…" in the task details, and "Move to folder…" in the project info.
-
-Keyboard shortcuts:
-
-| Key | Action |
-| --- | --- |
-| `⌘K` / `Ctrl+K` | Command palette: jump to a view, project, tag or task |
-| `⌘K` / `Ctrl+K` → "Move to…" | Move the selected tasks to a project or the Inbox |
-| `N` | Quick add a task |
-| `/` | Search tasks |
-| `↑` / `↓` | Move the selection in the list |
-| `Enter` | Add a task below the selected one |
-| `⇧I` (`Shift+I`) | Show or hide the task details |
-| `⌥↑` / `⌥↓` (`Alt` on Windows) | Move the task up or down within its container |
-| `⌥→` / `⌥←` (`Alt` on Windows) | Indent the task under the one above, or outdent it |
-| `Space`, `F`, `Backspace` | Complete or reopen, flag or unflag, delete the selected tasks |
-| `Esc`, `?` | Close the inspector or overlay, show the shortcut list |
-
-Single-key shortcuts do nothing while a text field has focus; `Esc` and `⌘K` / `Ctrl+K` still work. The current view and selected task are kept in the URL hash, so reloading or going back returns to the same screen. Logging out revokes this browser's token; if changes have not synced yet, the app asks first.
-
-## Remote MCP
-
-`/mcp` accepts Streamable HTTP with `Authorization: Bearer <AI_TOKEN>`. Create one AI token per client through the local or deployed admin endpoint:
+`/mcp` 接受 Streamable HTTP，帶 `Authorization: Bearer <AI_TOKEN>`。每個 AI 各建一把 AI token，用本機或已部署的管理端點：
 
 ```sh
 curl -X POST http://127.0.0.1:8787/admin/tokens \
@@ -222,30 +228,29 @@ curl -X POST http://127.0.0.1:8787/admin/tokens \
   -d '{"kind":"ai","name":"Claude Code","userId":"me"}'
 ```
 
-Save the returned `token` securely; it is shown only once. A device token cannot access `/mcp`. For Claude Code, add the server with the AI token in an Authorization header:
+回傳的 `token` 要安全保存，只會顯示一次。裝置 token 不能用 `/mcp`。Claude Code 的設定方式是把 AI token 放在 Authorization header：
 
 ```sh
 claude mcp add --transport http taskindex http://127.0.0.1:8787/mcp --header "Authorization: Bearer $AI_TOKEN"
 ```
 
-Replace the URL with your deployed Worker endpoint when ready. The tools cover task query, create, update, move, complete, delete and restore; project, folder and tag query, create and update; and read-only conflict listing. `move_task` accepts a target location and optional `before` or `after` sibling ID. Write tools accept an optional `idempotencyKey`; reuse the same key and arguments when retrying a tool call. They also accept `batchId`: pass one shared value for writes in the same AI conversation request so a future undo can group them. Without `batchId`, each write receives its own request ID. Task date fields use local floating time `YYYY-MM-DDTHH:mm` without a timezone.
+部署好之後把網址換成你的 Worker。工具涵蓋任務的查詢、新增、修改、移動、完成、刪除與復原；專案、資料夾、標籤的查詢、新增與修改；以及唯讀的衝突列表。`move_task` 接受目標位置，以及選用的 `before` 或 `after` 同層任務 ID。寫入工具接受選用的 `idempotencyKey`；重試時用同一個 key 和同樣的參數。也接受 `batchId`：同一次 AI 對話請求裡的寫入傳同一個值，之後就能整批撤銷。沒帶 `batchId` 時，每次寫入各自一個請求 ID。任務日期欄位用不帶時區的本地時間 `YYYY-MM-DDTHH:mm`。
 
+## iOS App
 
-## iOS app
+iPhone App（[App Store](https://apps.apple.com/app/id6831027944)）是另一個產品，程式碼不在這個 repo 裡，可能有部分功能需要付費。App 預設用你自己的 iCloud 同步。從 1.1.0 起也可以連到你自架的 TaskIndex，手機、網頁和 AI 看到的會是同一份任務。
 
-The iPhone app ([App Store](https://apps.apple.com/app/id6831027944)) is a separate product and not part of this repository. It syncs through your own iCloud by default. From version 1.1.0 it can also connect to your self-hosted TaskIndex, so your phone, the web app and your AI clients work on the same tasks.
+- **第一次用 iPhone App：** 打開後選「自架伺服器」，輸入你的網址、帳號和密碼。
+- **已經在用 iCloud：** 到「設定 › 同步方式」，選「自架伺服器」。伺服器上已經有資料時，可以合併，或只用伺服器的。iCloud 上的那份會保留，但不再更新。
 
-- **New to the iPhone app:** open it, choose Self-hosted server, and enter your address, username and password.
-- **Already using iCloud:** go to Settings › Sync and choose Self-hosted server. If the server already has data, you can combine the two or use only what is on the server. The iCloud copy is kept but no longer updated.
+請先在網頁版建立帳號（上面第 7 步）。用 iCloud 同步時，iPhone 上的任務不會出現在網頁版，也不會傳給 AI。
 
-Create your account in the web app first (step 7 above). While the app syncs with iCloud, its tasks do not appear in the web app or reach AI clients.
+## 贊助
 
-## Tips
+TaskIndex 網頁版的所有功能都免費，以後也是。如果它對你有幫助，可以到 [Ko-fi](https://ko-fi.com/jacobhung) 贊助，用來支付 Apple 開發者帳號年費、開發用到的訂閱服務和開發所花的時間。贊助不會解鎖任何功能。
 
-TaskIndex is free, and every feature stays free. If it helps you, you can leave a tip on [Ko-fi](https://ko-fi.com/jacobhung); tips help pay for the Apple developer account and the time that goes into the app. Tips do not unlock anything.
+## 授權
 
-## License
+[Apache License 2.0](LICENSE)。其他專案的圖示與地圖資料列在 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。授權不包含 TaskIndex 名稱與圖示的使用權（第 6 條）：如果你發布自己的版本，請另取名稱。
 
-[Apache License 2.0](LICENSE). Icons and map data from other projects are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). The license does not grant use of the TaskIndex name or icon (section 6): if you publish your own version, give it another name.
-
-To report a security problem, see [SECURITY.md](SECURITY.md).
+回報資安問題請見 [SECURITY.md](SECURITY.md)。

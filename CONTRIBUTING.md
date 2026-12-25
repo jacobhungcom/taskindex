@@ -8,11 +8,11 @@ Thanks for looking. TaskIndex is a one-person project, so reviews are best effor
 - **Security problems** do not go in issues: see [SECURITY.md](SECURITY.md).
 - **Small fixes** (typos, clear bugs, a missing translation) can go straight to a pull request.
 - **Bigger changes** (a new feature, a new screen, a change to the data format or the API): open an issue first and describe the problem you want to solve. A pull request that has not been discussed may be declined even if the code is good, because every feature has to be maintained afterwards.
-- **Out of scope here:** the iPhone app (closed source, not in this repository) and the TaskIndex name and icon (see the License section of the README).
+- **Out of scope here:** the iPhone app (closed source, not in this repository) and the TaskIndex name and icon (see the License section of the [README](README.en.md)).
 
 ## Set up
 
-Follow "Local development (for contributors)" in the [README](README.md): Node.js 22, then `npm ci`, `npm run setup`, `npm run dev`. Nothing in that setup touches a Cloudflare account.
+Follow "Local development (for contributors)" in the [README](README.en.md): Node.js 22, then `npm ci`, `npm run setup`, `npm run dev`. Nothing in that setup touches a Cloudflare account.
 
 ## Checks before a pull request
 
