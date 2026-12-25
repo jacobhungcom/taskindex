@@ -12,6 +12,10 @@ Made by Jacob Hung · [Website](https://jacobhung.com/taskindex/) · [Changelog]
 
 Besides the web app, TaskIndex has a remote MCP server, so AI clients such as Claude can help you organize your tasks.
 
+- **Plan a schedule:** set which task comes before which, and the timeline shows the ones that cannot slip (the critical path).
+- **Undo what the AI got wrong:** tasks changed by AI are marked, and you can undo a whole batch of changes at once.
+- **Regular reviews:** choose how often to look at each project. When it is time, the project appears in Review.
+
 The whole system is one Cloudflare Worker: the transaction log is in a SQLite Durable Object, attachments are in R2, the sync core is portable TypeScript, and the MCP server is stateless. Daily R2 backups are built in, and you can add encrypted backups to GitHub (see [docs/backup.md](docs/backup.md)).
 
 The web app is free. The iPhone app is a separate product, and some of its features may be paid (see iOS app below).
@@ -38,6 +42,7 @@ You host and maintain the TaskIndex web app yourself. Before you put data in it,
 - **Do not store secrets.** Passwords, API keys, ID numbers, medical or financial records do not belong in a task list.
 - **AI clients see what you share with them.** When you connect an AI client to `/mcp`, the tasks it reads are sent to that AI provider and handled under its terms.
 - **Data is not end-to-end encrypted.** Tasks and attachments are stored in your Cloudflare Durable Object and R2 bucket, protected by your account and tokens. Code running in your Worker can still read them and, technically, so can Cloudflare.
+- **Some features always use Taipei time.** In the web app, "today" and overdue follow your browser's time zone. The parts the server does always use `Asia/Taipei`: the AI daily report, the time when AI completes a task, due notifications and quiet hours, subscribed calendars, and the time a task was created. You cannot change this yet, so in another time zone these times are shifted.
 - **Maintenance is up to you.** You keep the admin token safe, install updates and look after backups (see [SECURITY.md](SECURITY.md) and [docs/backup.md](docs/backup.md)). This open source project comes with no warranty (sections 7 and 8 of the [license](LICENSE)).
 
 ## Deploy to your own Cloudflare account
@@ -46,11 +51,13 @@ You need Node.js 22 or later (check with `node -v`; `nvm use` picks it up from `
 
 Run every command below in the cloned folder, the one that contains `wrangler.jsonc`. There `npx wrangler` uses the Wrangler version this project installs and finds its settings.
 
-1. Get the code. Replace the two placeholders with this repository's URL and the folder git creates. `npm ci` is done when it ends without an error.
+On Windows, use PowerShell. Where you see `export NAME=value`, type `$env:NAME="value"`; where you see `curl`, type `curl.exe`.
+
+1. Get the code. `npm ci` is done when it ends without an error.
 
    ```sh
-   git clone <this repository's URL>
-   cd <the cloned folder>
+   git clone https://github.com/jacobhungcom/taskindex.git
+   cd taskindex
    npm ci
    ```
 
@@ -88,10 +95,14 @@ Run every command below in the cloned folder, the one that contains `wrangler.js
 6. Set three secrets. Each `secret put` asks for a value and hides what you paste: paste it and press Enter. A secret takes effect right away, without another deploy.
 
    ```sh
-   openssl rand -hex 32                     # prints a random admin token: save it in your password manager first
+   # prints a random admin token: save it in your password manager first
+   node -p "require('crypto').randomBytes(32).toString('hex')"
    npx wrangler secret put ADMIN_TOKEN      # paste that token
-   openssl rand -hex 16                     # prints a random setup code: save it too
+
+   # prints a random setup code: save it too
+   node -p "require('crypto').randomBytes(16).toString('hex')"
    npx wrangler secret put SETUP_CODE       # paste that code; it is only used once, in step 7
+
    npx wrangler secret put PUBLIC_APP_URL   # your address from step 5, e.g. https://NAME.YOUR-SUBDOMAIN.workers.dev (no /app/)
    ```
 
@@ -162,7 +173,7 @@ The web app is in English unless you switch it; the messages below are what it s
 | "Too many requests from this network. Wait a minute and try again." | More than 30 sign-in requests in a minute from one IP address | Wait a minute. If it keeps happening, someone on that network (or an attacker) is sending many requests; check Settings › Devices & Connections › Security history |
 | The page says "Log in to view your actions" or "First-time setup is closed. Please log in." on a new installation | Setup is already done, or closed by a `WEB_PASSWORD` secret or a token made with `POST /admin/tokens` | Log in with the account you created. On an installation with no data you can remove `WEB_PASSWORD` with `npx wrangler secret delete WEB_PASSWORD` |
 | Lost password (and second factor) | | Get a reset code with the command below, then follow the steps under it |
-| Lost the admin token | | Make a new one with `openssl rand -hex 32`, then `npx wrangler secret put ADMIN_TOKEN`; the old one stops working, signed-in devices keep working |
+| Lost the admin token | | Make a new one with `node -p "require('crypto').randomBytes(32).toString('hex')"`, then `npx wrangler secret put ADMIN_TOKEN`; the old one stops working, signed-in devices keep working |
 | Due-date notifications have no links | `PUBLIC_APP_URL` is missing or not `https://` | `npx wrangler secret put PUBLIC_APP_URL` |
 | Anything else | | Watch the live log with `npx wrangler tail` while you reproduce it, and check `/health` |
 
@@ -256,22 +267,30 @@ Browser WebSockets cannot set an Authorization header, so first call `POST /v1/w
 
 ## Remote MCP
 
-`/mcp` accepts Streamable HTTP with `Authorization: Bearer <AI_TOKEN>`. Create one AI token per client through the local or deployed admin endpoint:
+Create one AI token per client, so you can revoke each one separately:
+
+1. In the web app, open Settings › Devices & Connections and find "AI connections".
+2. Enter a name such as `Claude Code`, choose the scope, and press "Create AI token". Choose read-only if the AI should see your tasks but not change them.
+3. Copy the token and keep it safe; it is shown only once. The MCP address is just below, with its own copy button.
+
+For Claude Code, run this with your address and token:
 
 ```sh
-curl -X POST http://127.0.0.1:8787/admin/tokens \
+claude mcp add --transport http taskindex https://NAME.YOUR-SUBDOMAIN.workers.dev/mcp --header "Authorization: Bearer YOUR-AI-TOKEN"
+```
+
+Other AI clients need the same address and header; `/mcp` uses Streamable HTTP. A device token cannot access `/mcp`.
+
+You can also create the token from a script, with the admin token:
+
+```sh
+curl -X POST https://NAME.YOUR-SUBDOMAIN.workers.dev/admin/tokens \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H 'Content-Type: application/json' \
   -d '{"kind":"ai","name":"Claude Code","userId":"me"}'
 ```
 
-Save the returned `token` securely; it is shown only once. A device token cannot access `/mcp`. For Claude Code, add the server with the AI token in an Authorization header:
-
-```sh
-claude mcp add --transport http taskindex http://127.0.0.1:8787/mcp --header "Authorization: Bearer $AI_TOKEN"
-```
-
-Replace the URL with your deployed Worker endpoint when ready. The tools cover task query, create, update, move, complete, delete and restore; project, folder and tag query, create and update; and read-only conflict listing. `move_task` accepts a target location and optional `before` or `after` sibling ID. Write tools accept an optional `idempotencyKey`; reuse the same key and arguments when retrying a tool call. They also accept `batchId`: pass one shared value for writes in the same AI conversation request so a future undo can group them. Without `batchId`, each write receives its own request ID. Task date fields use local floating time `YYYY-MM-DDTHH:mm` without a timezone.
+The tools cover task query, create, update, move, complete, delete and restore; project, folder and tag query, create and update; and read-only conflict listing. `move_task` accepts a target location and optional `before` or `after` sibling ID. Write tools accept an optional `idempotencyKey`; reuse the same key and arguments when retrying a tool call. They also accept `batchId`: pass one shared value for writes in the same AI conversation request so you can undo them together. Without `batchId`, each write receives its own request ID. Task date fields use local floating time `YYYY-MM-DDTHH:mm` without a timezone.
 
 ## iOS app
 

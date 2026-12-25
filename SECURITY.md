@@ -27,7 +27,7 @@ Only the latest commit on `main` gets fixes. Self-hosted installations get them 
 
 ## Keeping your own deployment safe
 
-- Keep `ADMIN_TOKEN` secret and random (`openssl rand -hex 32`). Anyone with it can create and revoke tokens and reset your password. If it leaks, replace it with `npx wrangler secret put ADMIN_TOKEN`.
+- Keep `ADMIN_TOKEN` secret and random (`node -p "require('crypto').randomBytes(32).toString('hex')"`). Anyone with it can create and revoke tokens and reset your password. If it leaks, replace it with `npx wrangler secret put ADMIN_TOKEN`.
 - Use a long random `SETUP_CODE` and create your account right after deploying.
 - Do not set `WEB_PASSWORD` on a new installation.
 - Give each AI client its own token, and revoke it in Settings when you stop using it.

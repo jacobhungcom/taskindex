@@ -60,7 +60,7 @@ Each field merges on its own. If two devices change the same field at the same t
 
 ### How do I connect Claude or another AI?
 
-Create a token with `kind: "ai"` for each AI client, then point the client at `https://YOUR-WORKER/mcp` with that token in the `Authorization` header. [Remote MCP in the README](README.en.md#remote-mcp) shows the command for Claude Code; other clients need the same address and header.
+In the web app, open Settings › Devices & Connections and create an AI token for each AI client, then point the client at `https://YOUR-WORKER/mcp` with that token in the `Authorization` header. [Remote MCP in the README](README.en.md#remote-mcp) shows the command for Claude Code; other clients need the same address and header.
 
 ### Can I tell what the AI changed?
 

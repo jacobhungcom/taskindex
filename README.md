@@ -12,6 +12,10 @@
 
 除了網頁版，TaskIndex 還有遠端 MCP 伺服器，讓 Claude 這類 AI 也能幫你整理任務。
 
+- **排時程：** 設好任務的先後順序，時間軸會標出哪些任務不能拖（要徑）。
+- **AI 改錯了，可以整批撤銷：** AI 改過的任務都有標記，同一批修改可以一次復原。
+- **定期回顧：** 每個專案各自設定多久看一次，時間到了就會出現在「回顧」。
+
 整個系統是一個 Cloudflare Worker：交易日誌存在 SQLite Durable Object，附件存在 R2，同步核心用 TypeScript 寫成、可以移植，MCP 伺服器是無狀態的。內建每日 R2 備份，也可以選擇加密備份到 GitHub（見 [docs/backup.md](docs/backup.md)）。
 
 網頁版免費。iPhone App 是另一個產品，可能有部分功能需要付費（見下面的「iOS App」）。
@@ -38,6 +42,7 @@ TaskIndex 網頁版由你自己架設和維護。放資料進去之前，請注�
 - **不要存機密。** 密碼、API 金鑰、身分證號、病歷或財務紀錄不該放在任務清單裡。
 - **AI 看得到你分享給它的內容。** 把 AI 連上 `/mcp` 後，它讀到的任務會傳給那家 AI 服務，並依該服務的條款處理。
 - **資料沒有端對端加密。** 任務和附件存在你的 Cloudflare Durable Object 與 R2 bucket，受你的帳號和 token 保護。不過 Worker 裡執行的程式讀得到這些資料，技術上 Cloudflare 也讀得到。
+- **部分功能固定使用台北時間。** 網頁上的「今天」和逾期照你瀏覽器的時區算，但伺服器負責的部分一律用 `Asia/Taipei`：AI 的每日報告、AI 完成任務的時間、到期通知和勿擾時間、訂閱的行事曆，以及任務的建立時間。目前還不能更改。如果你在其他時區，這些時間會有時差。
 - **維護要靠你自己。** 管理 token 要自己保管，更新要自己裝，備份也要自己顧（見 [SECURITY.md](SECURITY.md) 與 [docs/backup.md](docs/backup.md)）。本開源專案不提供任何擔保（[授權條款](LICENSE)第 7、8 條）。
 
 ## 部署到自己的 Cloudflare 帳號
@@ -46,11 +51,13 @@ TaskIndex 網頁版由你自己架設和維護。放資料進去之前，請注�
 
 以下指令都在 clone 下來的資料夾（有 `wrangler.jsonc` 的那層）執行。這樣 `npx wrangler` 才會用本專案安裝的 Wrangler 版本，也才讀得到設定。
 
-1. 取得程式碼。把兩個佔位文字換成本 repo 的網址和 git 建立的資料夾。`npm ci` 跑完沒有錯誤就可以繼續。
+在 Windows 請用 PowerShell。看到 `export NAME=值` 時改打 `$env:NAME="值"`，看到 `curl` 時改打 `curl.exe`。
+
+1. 取得程式碼。`npm ci` 跑完沒有錯誤就可以繼續。
 
    ```sh
-   git clone <本 repo 的網址>
-   cd <clone 下來的資料夾>
+   git clone https://github.com/jacobhungcom/taskindex.git
+   cd taskindex
    npm ci
    ```
 
@@ -88,10 +95,14 @@ TaskIndex 網頁版由你自己架設和維護。放資料進去之前，請注�
 6. 設定三個 secret。每次執行 `secret put` 都會請你輸入值，貼上時畫面不會顯示，貼好直接按 Enter。secret 會立刻生效，不用重新部署。
 
    ```sh
-   openssl rand -hex 32                     # 印出隨機的管理 token：先存進密碼管理器
+   # 印出隨機的管理 token：先存進密碼管理器
+   node -p "require('crypto').randomBytes(32).toString('hex')"
    npx wrangler secret put ADMIN_TOKEN      # 貼上那個 token
-   openssl rand -hex 16                     # 印出隨機的設定碼：也存起來
+
+   # 印出隨機的設定碼：也存起來
+   node -p "require('crypto').randomBytes(16).toString('hex')"
    npx wrangler secret put SETUP_CODE       # 貼上設定碼；只在第 7 步用一次
+
    npx wrangler secret put PUBLIC_APP_URL   # 第 5 步的網址，例如 https://NAME.YOUR-SUBDOMAIN.workers.dev（不含 /app/）
    ```
 
@@ -162,7 +173,7 @@ git stash pop
 | 「Too many requests from this network. Wait a minute and try again.」／「這個網路的請求太多，請等一分鐘再試。」 | 同一個 IP 一分鐘內超過 30 次登入類請求 | 等一分鐘。如果一直發生，代表那個網路上有人（或攻擊者）在大量送出請求，可以到 設定 › 裝置與連線 › 安全紀錄 查看 |
 | 新安裝卻顯示「Log in to view your actions」（登入以查看你的任務）或「First-time setup is closed. Please log in.」／「首次設定已關閉，請登入。」 | 已經設定過，或被 `WEB_PASSWORD` secret、用 `POST /admin/tokens` 建立的 token 關閉 | 用你建立的帳號登入。沒有資料的安裝可以用 `npx wrangler secret delete WEB_PASSWORD` 移除 `WEB_PASSWORD` |
 | 忘記密碼（和第二道驗證） | | 用下面的指令取得重設碼，再照指令下方的步驟做 |
-| 弄丟管理 token | | 用 `openssl rand -hex 32` 產生新的，再 `npx wrangler secret put ADMIN_TOKEN`；舊的立即失效，已登入的裝置不受影響 |
+| 弄丟管理 token | | 用 `node -p "require('crypto').randomBytes(32).toString('hex')"` 產生新的，再 `npx wrangler secret put ADMIN_TOKEN`；舊的立即失效，已登入的裝置不受影響 |
 | 到期通知沒有連結 | `PUBLIC_APP_URL` 沒設或不是 `https://` | `npx wrangler secret put PUBLIC_APP_URL` |
 | 其他狀況 | | 重現問題時用 `npx wrangler tail` 看即時日誌，並檢查 `/health` |
 
@@ -256,22 +267,30 @@ ADMIN_TOKEN='replace-with-a-long-random-secret' ./scripts/smoke.sh
 
 ## 遠端 MCP
 
-`/mcp` 接受 Streamable HTTP，帶 `Authorization: Bearer <AI_TOKEN>`。每個 AI 各建一把 AI token，用本機或已部署的管理端點：
+每個 AI 各建一把 AI token，之後可以單獨作廢：
+
+1. 在網頁版打開設定 › 裝置與連線，找到「AI 連線」。
+2. 輸入名稱（例如 `Claude Code`），選擇範圍，按「新增 AI token」。只想讓 AI 看、不想讓它改，就選唯讀。
+3. 複製 token 存好，它只會顯示一次。MCP 網址就在下面，也可以直接複製。
+
+在 Claude Code 執行這行，換成你的網址和 token：
 
 ```sh
-curl -X POST http://127.0.0.1:8787/admin/tokens \
+claude mcp add --transport http taskindex https://NAME.YOUR-SUBDOMAIN.workers.dev/mcp --header "Authorization: Bearer YOUR-AI-TOKEN"
+```
+
+其他 AI 用同樣的網址和 header 就能連，`/mcp` 走 Streamable HTTP。裝置 token 不能用在 `/mcp`。
+
+也可以用管理 token 從指令建立，方便寫成腳本：
+
+```sh
+curl -X POST https://NAME.YOUR-SUBDOMAIN.workers.dev/admin/tokens \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H 'Content-Type: application/json' \
   -d '{"kind":"ai","name":"Claude Code","userId":"me"}'
 ```
 
-回傳的 `token` 要安全保存，只會顯示一次。裝置 token 不能用 `/mcp`。Claude Code 的設定方式是把 AI token 放在 Authorization header：
-
-```sh
-claude mcp add --transport http taskindex http://127.0.0.1:8787/mcp --header "Authorization: Bearer $AI_TOKEN"
-```
-
-部署好之後把網址換成你的 Worker。工具涵蓋任務的查詢、新增、修改、移動、完成、刪除與復原；專案、資料夾、標籤的查詢、新增與修改；以及唯讀的衝突列表。`move_task` 接受目標位置，以及選用的 `before` 或 `after` 同層任務 ID。寫入工具接受選用的 `idempotencyKey`；重試時用同一個 key 和同樣的參數。也接受 `batchId`：同一次 AI 對話請求裡的寫入傳同一個值，之後就能整批撤銷。沒帶 `batchId` 時，每次寫入各自一個請求 ID。任務日期欄位用不帶時區的本地時間 `YYYY-MM-DDTHH:mm`。
+工具涵蓋任務的查詢、新增、修改、移動、完成、刪除與復原；專案、資料夾、標籤的查詢、新增與修改；以及唯讀的衝突列表。`move_task` 接受目標位置，以及選用的 `before` 或 `after` 同層任務 ID。寫入工具接受選用的 `idempotencyKey`；重試時用同一個 key 和同樣的參數。也接受 `batchId`：同一次 AI 對話請求裡的寫入傳同一個值，之後就能整批撤銷。沒帶 `batchId` 時，每次寫入各自一個請求 ID。任務日期欄位用不帶時區的本地時間 `YYYY-MM-DDTHH:mm`。
 
 ## iOS App
 

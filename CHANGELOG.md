@@ -6,6 +6,22 @@ These numbers are for the server and web app in this repo. The iPhone app has it
 
 每一版的變動，最新的在最上面。這裡的版本號是伺服器和網頁的，iPhone App 有自己的版本號。
 
+## 1.1.1 (2026-12-25)
+
+Documentation only; the server and web app work the same as in 1.1.0.
+
+- The README says which features always use Taipei time, whatever your time zone is.
+- Easier setup: the clone command has the real address, the random values no longer need `openssl`, and there is a note for Windows.
+- Connecting an AI is explained with the button in Settings instead of a command.
+- **To update:** nothing extra to do.
+
+只改文件，伺服器和網頁的功能跟 1.1.0 一樣。
+
+- README 寫明哪些功能固定使用台北時間。
+- 安裝更簡單：clone 指令直接放真正的網址，產生隨機值不再需要 `openssl`，也加了 Windows 的說明。
+- 連接 AI 改成教你在設定頁按按鈕建立，不用打指令。
+- **更新時：** 不用額外處理。
+
 ## 1.1.0 (2026-12-25)
 
 - The bottom of Settings shows which version you are running, who made TaskIndex, and links to the website and GitHub.
