@@ -222,7 +222,7 @@ it('project deadlines reach nested tasks and are independent across projects in 
   expect(report.projects.find(p => p.id === 'q')?.tasks.find(t => t.id === 'other')).toMatchObject({float: 42, critical: true});
 });
 
-describe('PMP scheduling (docs/timeline.md 要徑，2026-11-23)', () => {
+describe('PMP scheduling', () => {
   it('schedule checks: no successor, a fixed milestone with no predecessor, float above 44 working days (batch 3)', () => {
     const {r} = run([
       task('work', bar('2026-11-02', '2026-11-03')),

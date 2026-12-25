@@ -245,7 +245,7 @@ try{
   await nameDrag('clean',label('e2e'),async()=>{assert(await page.locator('.move-target').count()===0&&(await tipText()).startsWith('移動「'),'[move] not into its own subtask');});
   assert(await loc('clean')===`project:${id('par')}`,'[move] clean unchanged');
   await nameDrag('plan',label('clean'),async()=>{await page.keyboard.press('Escape');});assert(await loc('plan')===`project:${id('par')}`,'[move] Escape cancels');
-  // Desktop: undated actions sit in the left column (docs/timeline.md, 未設日期欄). Dropped on a name = the same move.
+  // Desktop: undated actions sit in the left column. Dropped on a name = the same move.
   {await page.evaluate(h=>location.hash=h,`#/timeline/scope/project/${id('drg')}`);await stable();
    if(await page.locator('.timeline-tray-rail').count()){await page.locator('#timeline-tray-toggle').click();await stable();}
    const card=()=>page.locator('[data-tray-task]').filter({hasText:`added ${unique}`});await card().waitFor();
@@ -285,7 +285,7 @@ try{
    await page.locator('button[data-timeline-zoom="week"]').click();await stable();await row('build').waitFor();}
   console.log('PASS [focus] scoped timeline: Focus button, stays on the timeline; none without a scope');
   console.log('PASS [tray] 未設日期 column: name top = before (line), name middle = inside (preview row), day = plan (+ row), Escape, undo, collapse remembered');}
- // Draft schedule (docs/timeline.md, 草稿排程): the mockup example. Only lengths (estimateMinutes) and dependencies, a
+ // Draft schedule: the mockup example. Only lengths (estimateMinutes) and dependencies, a
  // project start of 11/16; drafts are dashed and unsaved until applied, then written as planned dates in one undoable step.
  {const day8=n=>({estimateMinutes:n*480}),fs=(n,lagDays=0)=>({taskId:id(n),type:'FS',lagDays}),inD=(n,f)=>create('task',n,{location:{kind:'project',id:id('dft')},...f});
   const seed=[create('folder','dlanef'),create('project','dft',{kind:'parallel',folderId:id('dlanef'),plannedAt:'2026-11-16T08:00'}),inD('dsample',day8(3)),inD('dcall',day8(1)),inD('dlab',{...day8(5),dependsOn:[fs('dsample'),fs('dcall')]}),inD('dreport',{...day8(4),dependsOn:[fs('dlab')]}),inD('dapprove',{...day8(2),dueAt:'2026-12-03T17:00',dependsOn:[fs('dreport',1)]}),

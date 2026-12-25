@@ -4,7 +4,7 @@ import { taskDates } from '../src/core/timeline';
 import type { Op } from '../src/core/types';
 import type { StoredTransaction } from '../src/protocol';
 
-// Past its own planned end, still open, not overdue → `behind` (grey dashes to today, docs/timeline.md).
+// Past its own planned end, still open, not overdue → `behind` (grey dashes to today).
 const tx = (ops: Op[]): StoredTransaction => ({seq: 1, id: 't1', parents: [], hlc: '1.0000.test', deviceId: 'test', receivedAt: '', payload: {v: 1, ops}});
 const task = (id: string, fields: Record<string, unknown>): Op => ({op: 'create', entity: 'task', id, fields: {name: id, ...fields}});
 const now = '2026-11-12T09:00';

@@ -1,4 +1,4 @@
-// Where the vertical leg of a bar-to-bar dependency line runs (docs/timeline.md, "前置任務的線"). Units are the
+// Where the vertical leg of a bar-to-bar dependency line runs. Units are the
 // caller's own (web px, iPhone pt); the iPhone has a Swift copy of this rule (TimelineLinkShape.column), keep both alike.
 //
 // 1. The preferred column (the plain L, or the stub beside the bar) is kept when it touches nothing in the rows between.

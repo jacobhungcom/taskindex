@@ -1,7 +1,7 @@
-// Critical path (PMP CPM) over the tasks of one scope, usually one project (docs/timeline.md 要徑).
+// Critical path (PMP CPM) over the tasks of one scope, usually one project.
 // Shared by the web, iPhone (JavaScriptCore) and MCP. Whole days; `now` comes from the caller.
 //
-// Monday–Friday CPM, using the draft scheduler's shared calendar, scheduled the PMP way (docs/timeline.md 要徑，2026-11-23).
+// Monday–Friday CPM, using the draft scheduler's shared calendar, scheduled the PMP way.
 // - Dates come from the logic. Duration counts planned working days inclusively, else ceil(estimateMinutes / 480),
 //   else zero; milestones have zero duration. Planned start is not a constraint: defer is the only
 //   start-no-earlier-than, and open work starts no earlier than today (next working day).
@@ -26,7 +26,7 @@ export type CriticalTask={
  done:boolean;noDuration:boolean;waiting:boolean;cycle:boolean;summary:boolean;pinned:boolean;
  // The user's own plan (planned start and end), and how many working days its end is past the latest finish (null when on time).
  plannedStart:string|null;plannedEnd:string|null;planLate:number|null;
- // Schedule checks (DCMA 14-point, docs/timeline.md 要徑 第 3 批): open work with no successor (openEnd), a milestone on a
+ // Schedule checks (DCMA 14-point): open work with no successor (openEnd), a milestone on a
  // fixed date with no predecessor (openStart), total float above HIGH_FLOAT working days (highFloat: usually a missing link).
  openStart:boolean;openEnd:boolean;highFloat:boolean;
 };
@@ -82,7 +82,7 @@ export function criticalPath(state:State,ids:Iterable<string>,now:string):Critic
    else if(start&&finish)node.len=Math.max(0,toN(finish,true)-toN(start));
    else if(typeof minutes==='number'&&minutes>0)node.len=Math.ceil(minutes/WORKDAY_MINUTES)-1;
    else node.noDuration=true;
-   // A milestone with no predecessors is an event on its own date (docs/timeline.md): it has no float to spend.
+   // A milestone with no predecessors is an event on its own date: it has no float to spend.
    const when=start||raw(item,'dueAt')||raw(item,'deferAt');
    if(milestone&&when&&!linksOf(id).some(d=>d.taskId!==id&&live(state.entities.task[d.taskId]))){node.pinned=true;node.es=node.ef=toN(when,!start);}
   }
@@ -190,7 +190,7 @@ export function criticalPathReport(state:State,now:string,scope:PerspectiveSelec
 }
 
 // Hands-on work per day: open tasks that are not waiting and not summary rows, counted on every working day of the user's own
-// plan (planned start to planned end). Not the CPM dates: those put every unlinked task on today (docs/timeline.md 要徑).
+// plan (planned start to planned end). Not the CPM dates: those put every unlinked task on today.
 // One person does one thing at a time, so days above the caller's limit make the plan optimistic.
 export function handsOnLoad(result:CriticalPath):Map<string,string[]> {
  const out=new Map<string,string[]>();

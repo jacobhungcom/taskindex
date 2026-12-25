@@ -1,3 +1,4 @@
+import { version } from '../package.json';
 import { McpServer } from '@modelcontextprotocol/server';
 import { createMcpHandler } from 'agents/mcp/server';
 import { z } from 'zod';
@@ -132,7 +133,7 @@ export async function handleMcp(request: Request, ctx: Context): Promise<Respons
     return value;
   };
   const serverFactory = () => {
-    const server = new McpServer({ name: 'taskindex', version: '0.16.0' }, { instructions });
+    const server = new McpServer({ name: 'taskindex', version }, { instructions });
     server.registerTool('overview',{description:'Summarize inbox, projects, and tags with available actions. details:true adds due (overdue and due within 3 days, sorted by dueAt) and flagged task rows with id, name, dueAt, projectName, parentName; with activeOnly:true, one call answers what to do now. activeOnly:true keeps only projects with overdue, due-soon, or flagged tasks, and omits tags. reviewDue counts projects due for review; details:true adds review, the projects due in review order (use mark_reviewed after reviewing one).',inputSchema:z.object({projectId:z.string().optional(),details:z.boolean().optional(),activeOnly:z.boolean().optional()})},async args=>{const value=await read('overview',args) as Record<string,unknown>;for(const key of ['due','flagged'])if(value[key])value[key]=withTaskUrls(value[key]);if(value.projects)value.projects=withUrls('project',value.projects);return result(value);});
     server.registerTool('daily_report',{description:'Daily report as ready-to-send markdown (Asia/Taipei dates): overdue, due today with HH:mm, due tomorrow, due on each of the next two days, then other flagged tasks. Send the text as is.',inputSchema:z.object({})},async()=>{
       const {text}=await read('daily') as {text:string};

@@ -1,4 +1,4 @@
-// Duplicate a task with its subtasks, every date moved N months later (docs/timeline.md: recurring work such as a
+// Duplicate a task with its subtasks, every date moved N months later (recurring work such as a
 // quarterly monitoring round, where rounds overlap so a repeat would arrive too late). Pure: ids come from the caller.
 import type { Item, Op, State } from './types';
 import { rankBetween, sortSiblings } from './rank';

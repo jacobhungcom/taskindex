@@ -7,7 +7,7 @@ import type { Op } from '../src/core/types';
 const now='2026-11-13T09:00'; // a Friday
 const day=(n:number)=>({estimateMinutes:n*480});
 const fs=(taskId:string,lagDays=0)=>({taskId,type:'FS',lagDays});
-// The worked example from the draft-schedule mockup (docs/timeline.md, 草稿排程).
+// The worked example from the draft-schedule mockup.
 function example(extra:Op[]=[]){
  const t=(id:string,fields:Record<string,unknown>):Op=>({op:'create',entity:'task',id,fields:{name:id,location:{kind:'project',id:'p'},...fields}});
  const ops:Op[]=[{op:'create',entity:'project',id:'p',fields:{name:'第十次設備巡檢',plannedAt:'2026-11-16T08:00'}},

@@ -1,4 +1,4 @@
-// Turn an action into a project (docs/timeline.md): its direct subtasks become the project's top-level actions, deeper
+// Turn an action into a project: its direct subtasks become the project's top-level actions, deeper
 // ones stay under their own parents, and the action itself is deleted (it can be restored). Pure: ids come from the caller.
 import type { Item, Op, State } from './types';
 import { rankBetween, sortSiblings } from './rank';

@@ -1,6 +1,6 @@
 # 撤銷整批 AI 修改
 
-2026-11-12 上線（網頁），2026-11-13 上線（iPhone）。規格第 6 項；示意圖。
+2026-11-12 上線（網頁），2026-11-13 上線（iPhone）。規格第 6 項。
 
 ## 一批是什麼
 
@@ -41,6 +41,6 @@ MCP 寫入帶 `batchId` 時，交易的 `requestId` 是 `<tokenId>:<batchId>`（
 
 - `test/ai-undo.test.ts`：新增刪除與欄位還原、跳過後來改過的、AI 專案裡有你的任務就保留、這批移進去的任務移回、復原刪除與完成、撤銷再撤銷、清單只列 30 天內 AI。
 - `test/ai-undo.test.ts` 另驗：第一次設定的欄位改回合法空值、整份撤銷 ops 通過 `validatePayload`。
-- 不開源的 iOS App 程式：批次索引經快照存回、清單、跳過、撤銷再撤銷、31 天修剪。
-- 不開源的 iOS App 程式（設定 fixture 8797→8796；`/__settings_device` 帶 `kind:"ai"` 發 AI token）：MCP 寫一批，任務詳情跳過去、設定頁列出、展開、撤銷、伺服器收到 `undo:` 交易、復原撤銷。
+- iOS App 的測試（不開源）：批次索引經快照存回、清單、跳過、撤銷再撤銷、31 天修剪。
+- iOS App 的測試（不開源；設定 fixture 8797→8796；`/__settings_device` 帶 `kind:"ai"` 發 AI token）：MCP 寫一批，任務詳情跳過去、設定頁列出、展開、撤銷、伺服器收到 `undo:` 交易、復原撤銷。
 - `scripts/web-ai-undo-e2e.mjs`：AI token 經 MCP 寫一批，網頁列出、展開、從任務詳情跳過來、撤銷、確認伺服器狀態、復原撤銷、你後來改的欄位被跳過。

@@ -56,7 +56,7 @@ iPhone「更多 → 地點」：依現在位置，把有可做任務的地點標
 - iOS bridge：`placeEntries`、`placeLayout`；「更多」的目的地 `places`（數字＝有任務的地點數）。
 - iOS `PlacesView.swift`：`PlaceLocator`（單次定位；UI 測試用 `GTD_TEST_LOCATION="lat,lng"` 固定位置，不跳權限框）、`PlaceResolver`（反查地址、找分店）、`PlacesScreen`。
 - 網頁：`main.ts` 的 `placeKindEditor`。
-- 測試：`test/places.test.ts`、`scripts/web-place-kind-e2e.mjs`、iOS App 的測試（不開源）（地點、設定位置、從標籤頁改標籤資訊；連鎖店會連 Apple 地圖）。
+- 測試：`test/places.test.ts`、`scripts/web-place-kind-e2e.mjs`、iOS App 的測試（不開源；地點、設定位置、從標籤頁改標籤資訊；連鎖店會連 Apple 地圖）。
 
 ## 進入／離開提醒（PlaceReminders.swift）
 
@@ -65,7 +65,7 @@ iPhone「更多 → 地點」：依現在位置，把有可做任務的地點標
 - 每個任務自己選（2026-11-06 起，取代原本每個地點的到達／離開開關）：任務的 `placeReminder` 欄位 `{when: 'arrive'|'leave', meters: 100|250|500}`，會同步；沒設就是到達時、250 公尺。任務有地點標籤時，網頁檢閱器和 iPhone 任務詳情才出現「地點提醒」。到了全聯只列「到達時」的任務，離開家只列「離開時」的任務。
 - 監控對象：有可做任務的單一地點（有座標），加上連鎖店**釘選**的分店（「地點」連鎖店那一行的「釘選這家分店」，每家連鎖最多 3 間）。每個地點依任務要的距離各開一圈（id `<地點>@<公尺>`，一圈同時帶到達和離開的任務），依上次位置由近到遠取前 20 圈，`CLMonitor("GTDPlaces")`（名稱只能英數）。
 - 沒釘選的連鎖店用到訪偵測（`startMonitoringVisits`）：停留時就近搜 150 公尺內有沒有那家，有就提醒；到訪只知道抵達，所以只提醒「到達時」的任務，要離開提醒得先釘選分店。
-- 規則（`PlaceReminderPolicy`，單元測試 iOS App 的測試（不開源））：
+- 規則（`PlaceReminderPolicy`，單元測試在 iOS App（不開源））：
   - 進入後排 2 分鐘後的通知；2 分鐘內離開就取消（開車經過、GPS 飄）。
   - 離開提醒只在真的進入過之後，延遲 3 分鐘，期間走回來就取消。
   - 同地點同方向 4 小時內只提醒一次；任務清單變了就不受限。

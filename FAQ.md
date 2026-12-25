@@ -24,7 +24,7 @@ Set a new one: `npx wrangler secret put SETUP_CODE`. The setup code is only used
 
 ### How do I update to a newer version?
 
-Run `git pull`, `npm ci` and `npx wrangler deploy`, then hard-refresh `/app/` so the browser loads the new version. Your data lives in your Durable Object and R2 bucket, not in the code, so it stays as it is.
+Check [CHANGELOG.md](CHANGELOG.md) for anything extra to do. Then run `git pull`, `npm ci` and `npx wrangler deploy`, then hard-refresh `/app/` so the browser loads the new version. Your data lives in your Durable Object and R2 bucket, not in the code, so it stays as it is.
 
 ## Your data
 

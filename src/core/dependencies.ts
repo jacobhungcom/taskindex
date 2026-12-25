@@ -27,7 +27,7 @@ export type DependencyState='ok'|'violated'|'inactive'|'undated';
 export type DependencyCheck=Dependency&{state:DependencyState;required?:string};
 // inactive: the predecessor is missing, deleted or dropped (the link stays stored and comes back on restore).
 // violated: the successor's start/finish is earlier than the predecessor's date plus lag, in Monday–Friday working
-// days like the critical path (docs/timeline.md 要徑): FS starts the next working day after the predecessor finishes;
+// days like the critical path: FS starts the next working day after the predecessor finishes;
 // SS/FF/SF are offsets of lag working days. Weekend starts count from Monday, weekend finishes from Friday.
 export function checkDependency(state:State,successor:Item,dep:Dependency):DependencyCheck {
  const pred=state.entities.task[dep.taskId];

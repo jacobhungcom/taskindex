@@ -89,7 +89,7 @@ TaskIndex 是你自己經營的任務清單。放資料進去之前：
 
 檢查 Worker 有沒有在跑：`curl https://NAME.YOUR-SUBDOMAIN.workers.dev/health` 回 `{"ok":true}`。這只代表 Worker 有回應，不會檢查 secret。
 
-之後要更新：`git pull`、`npm ci`、`npx wrangler deploy`，再用強制重新整理（Shift 加重新整理鍵）打開 `/app/`，讓瀏覽器載入新版。資料存在 Durable Object 和 R2 bucket，不在程式碼裡，所以會保留；secret 也會保留。
+之後要更新：先看 [CHANGELOG.md](CHANGELOG.md) 有沒有額外步驟，再執行 `git pull`、`npm ci`、`npx wrangler deploy`，再用強制重新整理（Shift 加重新整理鍵）打開 `/app/`，讓瀏覽器載入新版。資料存在 Durable Object 和 R2 bucket，不在程式碼裡，所以會保留；secret 也會保留。
 
 ## 控制費用
 
@@ -110,7 +110,7 @@ TaskIndex 是你自己經營的任務清單。放資料進去之前：
 | `wrangler deploy` 停在 `workers.dev` 子網域的問題 | 不是互動式終端機 | 自己在終端機執行，或先到後台（Workers & Pages）選好子網域 |
 | 想換帳號名稱或密碼 | | 設定 › 帳號與安全 |
 | `wrangler deploy` 失敗並提到 R2 bucket 名稱 | 這個帳號沒有該 bucket，或名稱和 `bucket_name` 不同 | 用 `npx wrangler whoami` 確認帳號，再用 `wrangler.jsonc` 裡的名稱做第 4 步 |
-| `wrangler deploy` 失敗並提到 migrations 或 Durable Objects | `wrangler.jsonc` 的 `migrations` 被改過 | 新部署需要的正好是 `{ "tag": "v1", "new_sqlite_classes": ["UserLog"] }`；改回來再部署 |
+| `wrangler deploy` 失敗並提到 migrations 或 Durable Objects | `wrangler.jsonc` 的 `migrations` 被改過 | 不要改 `migrations`；改回這個 repo 裡的內容再部署 |
 | `wrangler deploy` 在打包時停住（`build:web`、esbuild） | Node.js 版本低於 22，或沒有跑 `npm ci` | 安裝 Node.js 22，跑 `npm ci`，再部署 |
 | `wrangler` 說你沒登入、用錯帳號，或找不到 `wrangler.jsonc` | 登入過期、有多個帳號，或你在別的資料夾 | 回到 clone 下來的資料夾；`npx wrangler login`，再 `npx wrangler whoami` |
 | 網址顯示「Not found」或空白頁 | 瀏覽器用了舊的副本，或 App 沒載入 | 打開結尾有斜線的 `https://NAME.YOUR-SUBDOMAIN.workers.dev/app/` 並強制重新整理。`npx wrangler tail` 看不到這類頁面載入 |

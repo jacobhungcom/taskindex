@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { draftDaysTo, draftEnd, draftEstimate } from '../src/core/draft-schedule';
 
-// Dragging the end of a draft bar (docs/timeline.md, 拖虛線右端改天數). 2026-11-16 is a Monday.
+// Dragging the end of a draft bar. 2026-11-16 is a Monday.
 describe('draft length from a dragged end', () => {
   it('counts working days from the start and skips weekends', () => {
     expect(draftDaysTo('2026-11-16', '2026-11-16')).toBe(1);

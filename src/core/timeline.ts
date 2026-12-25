@@ -16,7 +16,7 @@ export function shiftDay(day:string,n:number):string {
 export function dayDistance(from:string,to:string):number {
  const serial=(s:string)=>{const [y,m,d]=s.slice(0,10).split('-').map(Number),a=Math.floor((14-m)/12),yy=y+4800-a,mm=m+12*a-3;return d+Math.floor((153*mm+2)/5)+365*yy+Math.floor(yy/4)-Math.floor(yy/100)+Math.floor(yy/400)-32045;};return serial(to)-serial(from);
 }
-// iPhone date header (docs/timeline.md 日期表頭). Up to 14 days: evenly spaced M/D labels and no month row. Longer: a month
+// iPhone date header. Up to 14 days: evenly spaced M/D labels and no month row. Longer: a month
 // row (the year only on January) and the day of the month on Mondays, every nth Monday so at most 12 labels.
 const MONTHS_EN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 export function timelineAxis(from:string,to:string,language:string):{ticks:{offset:number;label:string}[];months:{offset:number;days:number;label:string}[]} {
@@ -28,7 +28,7 @@ export function timelineAxis(from:string,to:string,language:string):{ticks:{offs
   months.push({offset,days:length,label:language==='en'?MONTHS_EN[m-1]+(m===1?` ${y}`:''):(m===1?`${y} `:'')+`${m}月`});offset+=length;}
  return {ticks,months};
 }
-// Each page has one civil day, ISO week or calendar month. A quarter (2026-11-17, docs/timeline.md) is 13 weeks that start
+// Each page has one civil day, ISO week or calendar month. A quarter (2026-11-17) is 13 weeks that start
 // on the Monday two weeks before the anchor's week, so today sits near the left instead of a calendar quarter leaving
 // the weeks behind empty; pages step by 13 weeks.
 export const QUARTER_DAYS=91,QUARTER_LEAD_DAYS=14;
@@ -54,7 +54,7 @@ export function taskDates(item:Item,now:string){
  return {start:startDay,end:endDay,deferDay:defer.slice(0,10),plannedDay:planned.slice(0,10),plannedEndDay:plannedEnd.slice(0,10),dueDay:due.slice(0,10),
   planned:!defer&&!!planned,milestone,kind,overdue:!!due&&due<now&&!['completed','dropped'].includes(status),
   // Past its own planned end, still open and not overdue: a grey dashed line from the bar's end to today (2026-11-12).
-  // Not red: the planned end is a soft intention, red stays for real deadlines (docs/timeline.md).
+  // Not red: the planned end is a soft intention, red stays for real deadlines.
   behind:kind==='bar'&&!!plannedEnd&&endDay<now.slice(0,10)&&status==='active'&&!(!!due&&due<now),title:[start,end].filter(Boolean).filter((v,i,a)=>a.indexOf(v)===i).join(' → ')};
 }
 // Dragging on the timeline (docs/terms.md): a bar writes the plan only, never defer or due; the red flag writes due.
@@ -80,7 +80,7 @@ export function plannedEndFields(item:Item,next:string|null):{plannedEndAt:strin
  if(!next||!start||next.slice(0,10)>=start.slice(0,10))return {plannedEndAt:next};
  return {plannedEndAt:next,plannedAt:`${next.slice(0,10)}${start.slice(10)}`};
 }
-// The timeline's show menu (docs/timeline.md, 可行／剩餘／全部, 2026-11-14): everything = all the rows (done and dropped
+// The timeline's show menu: everything = all the rows (done and dropped
 // too); remaining = open ones (active or on hold); available = open ones that can be done now (core taskAvailability:
 // not deferred, not waiting on an earlier step of a sequential list). A kept action keeps its parents as context.
 export function timelineShowRows<R extends {item:Item}>(state:State,rows:R[],availability:ReadonlyMap<string,string>,option:'available'|'remaining'|'everything'):R[] {
@@ -91,7 +91,7 @@ export function timelineShowRows<R extends {item:Item}>(state:State,rows:R[],ava
  return rows.filter(r=>keep.has(r.item.id));
 }
 // Changing the planned start in the task details moves the planned end by the same number of days, earlier or later,
-// so the plan keeps its length (docs/timeline.md, 2026-11-14 the user asked). The end keeps its time of day. With no
+// so the plan keeps its length. The end keeps its time of day. With no
 // old start to measure from, the end only moves when it would fall before the new start (it becomes that day).
 // Clearing the start leaves the end. The timeline's edge drag still changes one side only (timelineDragFields).
 export function plannedStartFields(item:Item,next:string|null):{plannedAt:string|null;plannedEndAt?:string} {
@@ -102,7 +102,7 @@ export function plannedStartFields(item:Item,next:string|null):{plannedAt:string
  const n=dayDistance(old.slice(0,10),day);
  return n?{plannedAt:next,plannedEndAt:`${shiftDay(endDay,n)}${endTime}`}:{plannedAt:next};
 }
-// Dropping an undated action on a day of the timeline (docs/timeline.md, 未設日期欄): it becomes a one-day plan,
+// Dropping an undated action on a day of the timeline: it becomes a one-day plan,
 // planned start 08:00 and planned end 17:00 of that day. Defer and due stay untouched. null = not allowed (the action
 // already has a date of its own, or the day is not a YYYY-MM-DD day).
 export function timelineScheduleFields(item:Item,day:string):{plannedAt:string;plannedEndAt:string}|null {
@@ -141,7 +141,7 @@ export function timelineRows(state:State,now:string,scope:PerspectiveSelection|n
   const walk=(key:string,depth:number)=>{for(const item of children.get(key)??[]){if(seen.has(item.id))continue;seen.add(item.id);rows.push({item,depth});walk(item.id,depth+1);}};walk('',0);return rows;
  });
 }
-// Which zoom shows a scope's open work (docs/timeline.md): the smallest of week, month, quarter whose window holds every
+// Which zoom shows a scope's open work: the smallest of week, month, quarter whose window holds every
 // open dated task, else quarter. day = the day to show: today when the work spans it, else the nearest end of the work.
 // First and last date of a scope's open work (start, end, defer, due), or null when nothing is dated.
 function openWorkSpan(state:State,now:string,scope:PerspectiveSelection|null):{min:string;max:string}|null {
@@ -150,8 +150,8 @@ function openWorkSpan(state:State,now:string,scope:PerspectiveSelection|null):{m
  for(const {item} of timelineRows(state,now,scope,true)){if(taskStatus(item)!=='active')continue;const d=taskDates(item,now);for(const day of [d.start,d.end,d.deferDay,d.dueDay])if(day){if(!min||day<min)min=day;if(!max||day>max)max=day;}}
  return min?{min,max}:null;
 }
-// A parent action with no dates of its own still has a span: its subtasks' first to last day, at every level
-// (docs/timeline.md). Dropped and deleted subtasks are left out. One pass for every parent: Map<parentId, span>.
+// A parent action with no dates of its own still has a span: its subtasks' first to last day, at every level.
+// Dropped and deleted subtasks are left out. One pass for every parent: Map<parentId, span>.
 const DATE_KEYS=['deferAt','plannedAt','plannedEndAt','dueAt'];
 export const hasOwnDates=(item:Item)=>DATE_KEYS.some(key=>typeof field(item,key)==='string'&&!!field(item,key));
 export function subtaskSpans(state:State,now:string):Map<string,{from:string;to:string}> {
@@ -168,7 +168,7 @@ export function subtaskSpans(state:State,now:string):Map<string,{from:string;to:
  return spans;
 }
 export const TIMELINE_RANGE_MAX_DAYS=366;
-// The custom range for 「整個範圍」 (docs/timeline.md): the open work with 3 days either side. Longer than a year: the year
+// The custom range for 「整個範圍」: the open work with 3 days either side. Longer than a year: the year
 // that starts 60 days before today (or at the first date, if later), so what is current stays in view.
 export function timelineSpan(state:State,now:string,scope:PerspectiveSelection|null):{from:string;to:string}|null {
  const work=openWorkSpan(state,now,scope);if(!work)return null;

@@ -87,7 +87,7 @@ Run every command below in the cloned folder, the one that contains `wrangler.js
 
 To check the Worker is up: `curl https://NAME.YOUR-SUBDOMAIN.workers.dev/health` answers `{"ok":true}`. That only means the Worker answers; it does not check your secrets.
 
-To update later: `git pull`, `npm ci`, `npx wrangler deploy`, then reload `/app/` with a hard refresh (Shift and the reload button) so the browser loads the new version. Your data lives in your Durable Object and R2 bucket, not in the code, so it stays; secrets stay too.
+To update later: read [CHANGELOG.md](CHANGELOG.md) for anything extra to do, then `git pull`, `npm ci`, `npx wrangler deploy`, then reload `/app/` with a hard refresh (Shift and the reload button) so the browser loads the new version. Your data lives in your Durable Object and R2 bucket, not in the code, so it stays; secrets stay too.
 
 ## Keeping costs under control
 
@@ -108,7 +108,7 @@ The web app is in English unless you switch it; the messages below are what it s
 | `wrangler deploy` stops at the `workers.dev` subdomain question | Not an interactive terminal | Run it in a terminal yourself, or pick the subdomain in the dashboard first (Workers & Pages) |
 | You want a different username or password | | Settings › Account & Security |
 | `wrangler deploy` fails and names the R2 bucket | The bucket does not exist in this account, or its name differs from `bucket_name` | Check `npx wrangler whoami`, then run step 4 with the name in `wrangler.jsonc` |
-| `wrangler deploy` fails about migrations or Durable Objects | `migrations` in `wrangler.jsonc` was edited | A new deployment needs exactly `{ "tag": "v1", "new_sqlite_classes": ["UserLog"] }`; restore it and deploy again |
+| `wrangler deploy` fails about migrations or Durable Objects | `migrations` in `wrangler.jsonc` was edited | Never edit `migrations`; put the block back as it is in this repo and deploy again |
 | `wrangler deploy` stops while building (`build:web`, esbuild) | Node.js older than 22, or `npm ci` was skipped | Install Node.js 22, run `npm ci`, deploy again |
 | `wrangler` says you are not logged in, uses the wrong account, or cannot find `wrangler.jsonc` | Login expired, several accounts, or you are in another folder | Go to the cloned folder; `npx wrangler login`, then `npx wrangler whoami` |
 | The address shows "Not found" or a blank page | Old browser copy, or the app did not load | Open `https://NAME.YOUR-SUBDOMAIN.workers.dev/app/` with the trailing slash and hard-refresh. `npx wrangler tail` does not show these page loads |

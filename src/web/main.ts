@@ -108,9 +108,9 @@ function reviewBar(){const id=reviewCurrent();if(!id||!review)return '';const pr
 function reviewPage(){const due=reviewDue().length;return `<div class="review-empty">${icon('calendar-check',28)}<p>${due?t('review.waiting',{count:due}):t('review.clear')}</p>${due?`<button type="button" class="review-mark" data-review="start">${t('review.start')}</button>`:''}</div>`;}
 const timelineActive=()=>view==='timeline'&&!searchQuery;
 let timelineUnscheduledOpen=localStorage.getItem('gtd-timeline-unscheduled-open')==='true';
-// Desktop column of undated actions (docs/timeline.md, 未設日期欄): open unless closed last time.
+// Desktop column of undated actions: open unless closed last time.
 let timelineTrayOpen=localStorage.getItem('gtd-timeline-tray')!=='closed';
-// Draft schedule (docs/timeline.md, 草稿排程): undated actions drawn from their working days and dependencies.
+// Draft schedule: undated actions drawn from their working days and dependencies.
 let timelineDraft=localStorage.getItem('gtd-timeline-draft')==='on';
 const timelineDrafts=()=>timelineDraft&&timelineActive()?scopeDraftSchedule(state,floatingNow(),scopeSelection):new Map();
 const draftProject=()=>scopeSelection?.kind==='project'?state.entities.project[scopeSelection.id]:undefined;
@@ -128,7 +128,7 @@ let timelineSelectionKey='',timelineRevealPending:string|null=null;
 const timelineZoom=()=>currentTimelineZoom;
 const timelineAvailable=()=>Math.max(150,(app.querySelector<HTMLElement>('.content')?.clientWidth??innerWidth)-(compactLayout()?130:258));
 const timelineScrolls=new Map<string,{left:number;top:number;from:string;zoom:Zoom;width:number}>();
-// Custom range (docs/timeline.md): typed from the date label, kept per scope on this device; any zoom button leaves it.
+// Custom range: typed from the date label, kept per scope on this device; any zoom button leaves it.
 const TIMELINE_RANGE_KEY='gtd-timeline-range',dayPattern=/^\d{4}-\d{2}-\d{2}$/;
 const timelineRangeScope=()=>scopeKey(scopeSelection);
 function timelineRanges():Record<string,{from:string;to:string}>{try{const all=JSON.parse(localStorage.getItem(TIMELINE_RANGE_KEY)??'{}');return all&&typeof all==='object'&&!Array.isArray(all)?all:{};}catch{return {};}}
@@ -136,7 +136,7 @@ function timelineCustom():{from:string;to:string}|null{const r=timelineRanges()[
 function setTimelineCustom(range:{from:string;to:string}|null){const all=timelineRanges(),key=timelineRangeScope();if(range)all[key]=range;else delete all[key];try{localStorage.setItem(TIMELINE_RANGE_KEY,JSON.stringify(all));}catch{/* private storage */}}
 const timelineSpanNow=()=>timelineCustom()??timelineWindow(localDay(new Date()),timelineZoom(),timelineOffset);
 let timelineRangeCard:{from:string;to:string;error:string}|null=null;
-// Parent actions without dates of their own show their subtasks' span (docs/timeline.md); recomputed each render.
+// Parent actions without dates of their own show their subtasks' span; recomputed each render.
 let parentSpans=new Map<string,{from:string;to:string}>();
 const undatedSpan=(item:Item)=>!hasOwnDates(item)?parentSpans.get(item.id)??null:null;
 const spanDays=(span:{from:string;to:string})=>{const d=(day:string)=>`${Number(day.slice(5,7))}/${Number(day.slice(8,10))}`;return span.from===span.to?d(span.from):`${d(span.from)} – ${d(span.to)}`;};
@@ -461,7 +461,7 @@ function ensureCalendarRange(from:string,to:string){
 function icalSettings(){
  return `<section class="settings-section" aria-labelledby="settings-calendars"><h2 id="settings-calendars">${t('calendars.title')}</h2><div class="settings-group ical-settings">${icalLoadError?`<p role="alert">${t('calendars.loadError')}</p>`:''}${(icals??[]).map((c,i)=>`<div class="ical-config" data-calendar-id="${esc(c.id)}"><div class="ical-config-info"><i class="ical-dot" style="--ical-color:${esc(c.color)}"></i><strong>${esc(c.name)}</strong><small>${t('calendars.configured')}</small><label><input type="checkbox" data-ical-toggle="${esc(c.id)}" ${c.enabled?'checked':''} ${icalBusy?'disabled':''}>${t('calendars.enabled')}</label><label class="ical-color-edit">${t('calendars.color')}<select data-ical-color="${esc(c.id)}" ${icalBusy?'disabled':''}>${perspectiveColors.includes(c.color.toUpperCase())?'':`<option value="${esc(c.color)}" selected>${t('calendars.currentColor')}</option>`}${perspectiveColors.map((color,k)=>`<option value="${color}" ${c.color.toUpperCase()===color?'selected':''}>${t(`perspective.color.${k}`)}</option>`).join('')}</select></label></div><div class="ical-config-actions"><button type="button" data-ical-up="${esc(c.id)}" ${i===0||icalBusy?'disabled':''}>${t('calendars.up')}</button><button type="button" data-ical-down="${esc(c.id)}" ${i===(icals?.length??0)-1||icalBusy?'disabled':''}>${t('calendars.down')}</button><button type="button" data-ical-replace="${esc(c.id)}">${t('calendars.replace')}</button><button type="button" data-ical-delete="${esc(c.id)}">${t('calendars.delete')}</button></div>${icalReplace===c.id?`<form class="ical-replace-form" data-ical-replace-form="${esc(c.id)}"><label>${t('calendars.url')}<input name="url" type="url" autocomplete="off" maxlength="2048" value="${esc(icalReplacementUrl)}" required></label><button type="submit" ${icalBusy?'disabled':''}>${t('calendars.save')}</button><button type="button" data-ical-cancel="1">${t('calendars.cancel')}</button></form>`:''}</div>`).join('')}<form id="ical-add-form"><label for="ical-name">${t('calendars.name')}</label><input id="ical-name" name="name" maxlength="100" value="${esc(icalDraft.name)}" required><label for="ical-url">${t('calendars.url')}</label><input id="ical-url" name="url" type="url" autocomplete="off" maxlength="2048" value="${esc(icalDraft.url)}" required><label for="ical-color">${t('calendars.color')}</label><select id="ical-color" name="color">${perspectiveColors.map((color,i)=>`<option value="${color}" ${icalDraft.color===color?'selected':''}>${t(`perspective.color.${i}`)}</option>`).join('')}</select><button type="submit" class="primary" ${icalBusy?'disabled':''}>${t('calendars.add')}</button></form><p class="muted">${t('calendars.hint')}</p></div></section>`;
 }
-// Duplicate a task with its subtasks, dates N months later (src/core/duplicate.ts; docs/timeline.md).
+// Duplicate a task with its subtasks, dates N months later (src/core/duplicate.ts).
 let duplicateDialog:{taskId:string;months:number;name:string;edited:boolean}|null=null;
 // Turn an action into a project (core convert.ts): from the task detail, or by dropping the action on a sidebar folder.
 let convertDialog:{taskId:string;folderId:string|null}|null=null;

@@ -2,7 +2,7 @@ import './local-only.mjs';
 import { chromium } from 'playwright';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-// Dragging a bar that already has planned dates (docs/timeline.md, 拖長條改日期), in the situations the user works in:
+// Dragging a bar that already has planned dates, in the situations the user works in:
 // a scoped timeline, with draft mode on, and in focus. 2026-11-14 the user reported only undated actions could be moved.
 const base=process.env.BASE_URL??'http://127.0.0.1:8787',password=process.env.WEB_PASSWORD;
 if(!['127.0.0.1','localhost','[::1]'].includes(new URL(base).hostname))throw new Error('Bar drag e2e requires local server');

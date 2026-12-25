@@ -1,4 +1,4 @@
-// Draft schedule (docs/timeline.md, 草稿排程): actions with a length in working days but no dates are laid out from the
+// Draft schedule: actions with a length in working days but no dates are laid out from the
 // project's planned start and their dependencies, before anything is decided. Nothing is written until the user applies.
 // Shared by the web and (later) the iPhone. Whole days; `now` comes from the caller.
 //
@@ -129,7 +129,7 @@ export function draftScheduleReport(state:State,now:string,scope:PerspectiveSele
   projects,busyDays,missingLength:missing,loops,warnings,count:all.size,fingerprint:draftFingerprint(all)};
 }
 
-// What else is already planned while drafting (docs/timeline.md 草稿排程 › 看得到其他專案): per day, the hands-on work
+// What else is already planned while drafting: per day, the hands-on work
 // with planned dates in other projects, in the scope, and the drafts; and the other projects' planned actions for the
 // grey lane. Hands-on = active, not tagged Waiting, not a parent with live subtasks (same rule as handsOnLoad), in an
 // active project; drafts too (a Waiting draft is drawn but adds no load). Planned work counts every day of its span; a draft only its working days (none without a length). A day is busy when it has a

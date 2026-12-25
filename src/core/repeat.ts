@@ -115,7 +115,7 @@ const value=(item:Item|undefined,key:string)=>item?.fields[key]?.value;
 const FIELD={due:'dueAt',defer:'deferAt',planned:'plannedAt'} as const;
 const DATES=['dueAt','deferAt','plannedAt'] as const;
 export const occurrenceId=(series:string,occurrence:number)=>`${series}~${occurrence}`;
-// The next occurrence also carries the planned end (docs/timeline.md); DATES stays the anchor list for basedOn.
+// The next occurrence also carries the planned end; DATES stays the anchor list for basedOn.
 const MOVED_TASK_DATES=[...DATES,'plannedEndAt'] as const;
 const COPY:Record<'task'|'project',string[]>={task:['name','note','url','location','flagged','estimateMinutes','rank','milestone','dependsOn'],project:['name','note','folderId','kind','flagged','rank','reviewIntervalDays','reviewOff','reviewRule']};
 

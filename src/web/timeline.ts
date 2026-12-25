@@ -85,12 +85,12 @@ import { icon } from './icons';
 // The legend is closed until asked for (it took half the screen); the choice is remembered on this device.
 const LEGEND_KEY='gtd-timeline-legend';
 const legendOpen=()=>{try{return localStorage.getItem(LEGEND_KEY)==='1';}catch{return false;}};
-// Critical path (docs/timeline.md 要徑): off by default, remembered on this device, only offered with a scope.
+// Critical path: off by default, remembered on this device, only offered with a scope.
 export const CRITICAL_KEY='gtd-timeline-critical';
 const criticalOn=()=>{try{return localStorage.getItem(CRITICAL_KEY)==='1';}catch{return false;}};
 import { isWaitingTask } from '../core/tags';
 import { draftState, draftContext, draftEnd, draftDaysTo, BUSY_LIMIT, type DraftTask } from '../core/draft-schedule';
-// Draft mode can show the other projects' planned work as a grey lane (docs/timeline.md 草稿排程); remembered on this device.
+// Draft mode can show the other projects' planned work as a grey lane; remembered on this device.
 export const OTHERS_KEY='gtd-timeline-others';
 const othersOn=()=>{try{return localStorage.getItem(OTHERS_KEY)!=='0';}catch{return true;}};
 const name=(item:Item)=>String(field(item,'name')??t('ui_main_001'));
@@ -172,16 +172,16 @@ export function restoreTimelineAfterPrint(root:HTMLElement){
 }
 
 export function timelineMarkup(options:{othersIn?:(projectId:string)=>boolean;keep?:ReadonlySet<string>;state:State;tasks:Item[];depth:Map<string,number>;zoom:Zoom;now:string;icals:ICalSource[];events:ICalEvent[];selected:string|null;loading:boolean;error:boolean;availableWidth?:number;hiddenCalendars?:ReadonlySet<string>;collapsedCalendars?:ReadonlySet<string>;calendarMenuOpen?:boolean;unscheduledOpen?:boolean;unscheduledGroupsOpen?:ReadonlySet<string>;collapsed?:ReadonlySet<string>;offset?:number;scope?:Parameters<typeof timelineSegment>[4];scrollTop?:number;range?:{from:string;to:string}|null;rangeOpen?:boolean;rangeCard?:string;tray?:boolean;trayOpen?:boolean;drafts?:ReadonlyMap<string,DraftTask>;draftOn?:boolean;draftStart?:string|null}){
- // Draft schedule (docs/timeline.md, 草稿排程): drafts are drawn as planned dates on a copy of the state.
+ // Draft schedule: drafts are drawn as planned dates on a copy of the state.
  const drafts=options.drafts??new Map<string,DraftTask>(),drawn0=drafts.size?draftState(options.state,drafts):options.state;
  virtualLists=[];drawnState=drawn0;drawnNow=options.now;
- // A custom range (docs/timeline.md) fits the whole span in the width; its ticks and labels follow the zoom of that length.
+ // A custom range fits the whole span in the width; its ticks and labels follow the zoom of that length.
  const {now,icals,events,selected}=options,state=drawn0,chosen=options.zoom,custom=options.range??null,today=now.slice(0,10),{from,to}=custom??timelineWindow(today,chosen,options.offset),count=dayDistance(from,to)+1;
  const zoom:Zoom=custom?(count<=10?'week':count<=62?'month':'quarter'):chosen;
  // Folders above the scope are already in the breadcrumb: show only the path below it (none for a project scope), so the project name fits.
  const pathPrefix=(path:Item[])=>{const scope=options.scope,shown=scope?.kind==='project'?[]:scope?.kind==='folder'?path.slice(path.findIndex(f=>f.id===scope.id)+1):path;return shown.length?`<span class="timeline-path">${esc(shown.map(name).join(' › '))} › </span>`:'';};
  const segment=timelineSegment(state,now,from,to,options.scope,true,options.keep),
-  // Desktop: the undated actions sit in a column left of the chart (docs/timeline.md, 未設日期欄), which takes its width.
+  // Desktop: the undated actions sit in a column left of the chart, which takes its width.
   trayCount=options.tray?segment.unscheduled.reduce((n,g)=>n+g.tasks.length,0):0,
   chartWidth=options.availableWidth===undefined?undefined:Math.max(150,options.availableWidth-(trayCount?(options.trayOpen?TRAY_OPEN:TRAY_CLOSED):0)),
   depth=segment.depth,w=custom?Math.max(2.7,(chartWidth??1000)/count):dayWidth(zoom,chartWidth),width=count*w,days=Array.from({length:count},(_,i)=>shiftDay(from,i));
@@ -246,7 +246,7 @@ export function timelineMarkup(options:{othersIn?:(projectId:string)=>boolean;ke
  // verticals: the vertical legs drawn so far (rows lo–hi), so a new line keeps 8px clear of them. entering: this
  // successor's lines, drawn after all of them are routed so a long run can join another line's last leg (one arrow).
  const verticals:{x:number;lo:number;hi:number}[]=[];
- // Several finish-to-start lines into one task (docs/timeline.md 相依線匯流, 2026-11-23): each leaves its bar's end, runs
+ // Several finish-to-start lines into one task: each leaves its bar's end, runs
  // along the gap above (below) its own row to one shared vertical just before the successor's start, and the trunk
  // brings them in with a single arrow. One line keeps the routing above; a predecessor that ends too close to the
  // successor's start keeps its own line.
@@ -290,9 +290,9 @@ export function timelineMarkup(options:{othersIn?:(projectId:string)=>boolean;ke
   let toX=b.bar?(check.type[1]==='S'?b.left+2:Math.max(b.left+2,b.left+b.size-2)):b.left+w/2;const straight=Math.abs(toX-fromX)<8;
   if(straight)toX=fromX;else if(!b.bar)toX+=toX>fromX?-7:7;
   const bad=check.state==='violated'?' dep-broken':'',up=i>j?' up':'',rev=straight?' down':toX<fromX?' rev':'',tip=`${name(pred)} → ${name(item)} · ${t(`dependency.type.${check.type}`)}${check.lagDays?' '+t('timeline.depLag',{days:check.lagDays>0?`+${check.lagDays}`:String(check.lagDays)}):''}`;
-  // Lines sit at 45% until their predecessor or successor is selected; broken ones stay full red (docs/timeline.md).
+  // Lines sit at 45% until their predecessor or successor is selected; broken ones stay full red.
   const cls=bad+(!bad&&selected!==id&&selected!==check.taskId?' soft':'');
-  // Bar to bar, into the successor's start (docs/timeline.md): never a line straight down through a bar's end.
+  // Bar to bar, into the successor's start: never a line straight down through a bar's end.
   // L: it drops from under the predecessor (near its finish, or near its start for SS/SF, and at least 24px before the
   // successor, so the click target on that leg stays clear of the successor's start dot), turns once and comes into the
   // successor's start with the arrow. S: when the successor starts before there is room under the predecessor, it leaves
@@ -325,7 +325,7 @@ export function timelineMarkup(options:{othersIn?:(projectId:string)=>boolean;ke
     :route.moved&&!under?`<i class="timeline-link dep hook-out ${dir} ${lineX>edgeX?'right':'left'}${cls}" style="left:${Math.min(edgeX,lineX)}px;width:${lineX>edgeX?lineX+2-edgeX:edgeX-lineX}px" aria-hidden="true"></i>`
     :drop?`<i class="timeline-link dep drop-out ${dir}${cls}" style="left:${lineX}px" aria-hidden="true"></i>`
     :`<i class="timeline-link dep hook-out ${dir} ${side}${cls}" style="left:${Math.min(edgeX,stubX)}px;width:${Math.abs(stubX-edgeX)}px" aria-hidden="true"></i>`);
-   // No free column: straight through, broken where it crosses a bar (docs/timeline.md, fallback B).
+   // No free column: straight through, broken where it crosses a bar.
    for(const k of between){const cut=route.cross&&(rowObstacles.get(k)??[]).some(([l,r])=>lineX>=l-4&&lineX<=r+4);
     piece(k,cut?`<i class="timeline-link dep through cut-top${cls}" style="left:${lineX}px" aria-hidden="true"></i><i class="timeline-link dep through cut-bottom${cls}" style="left:${lineX}px" aria-hidden="true"></i>`
      :`<i class="timeline-link dep through${cls}" style="left:${lineX}px" aria-hidden="true"></i>`);}
@@ -413,7 +413,7 @@ export function timelineMarkup(options:{othersIn?:(projectId:string)=>boolean;ke
    // In front of the bar when there is room: the late plan usually runs past the window's right edge.
    if(c.planLate)return `<span class="timeline-float late plan" style="${left>=220?`left:${left-6}px;transform:translateX(-100%)`:`left:${after}px`}">${esc(t('timeline.criticalPlanLate',{days:c.planLate,date:short(c.lf!)}))}</span>`;
    if(c.float===0)return '';const end=Math.min(width,x(c.lf!)+w);return (end>left+size?`<i class="timeline-slack" style="left:${left+size}px;width:${end-left-size}px" aria-hidden="true"></i>`:'')+`<span class="timeline-float" style="left:${after}px">${esc(t('timeline.criticalFloat',{days:c.float!}))}</span>`;})():'';
-  // Schedule checks (docs/timeline.md 要徑 第 3 批): only with the critical path on.
+  // Schedule checks: only with the critical path on.
   const check=(on:boolean|undefined,key:string)=>on?`<span class="timeline-undated-chip timeline-check" data-check="${key}" title="${esc(t(`timeline.${key}Title`,{days:44}))}">${t(`timeline.${key}`)}</span>`:'';
   const checks=c&&!c.done&&!c.summary?check(c.openStart,'noPredecessor')+check(c.openEnd,'noSuccessor')+check(c.highFloat,'highFloat'):'';
   const noDuration=c?.noDuration&&!c.done?`<span class="timeline-undated-chip" title="${esc(t('timeline.noDurationTitle'))}">${t('timeline.noDuration')}</span>`:'';
@@ -465,7 +465,7 @@ export function timelineMarkup(options:{othersIn?:(projectId:string)=>boolean;ke
 
 // These listeners belong to one render; abort them before installing the next set.
 let timelineListeners:AbortController|undefined;
-// Where a dragged action lands over the name column (docs/timeline.md 未設日期欄 › 拖拉): the middle of an action's name
+// Where a dragged action lands over the name column: the middle of an action's name
 // puts it inside (last subtask), its top or bottom quarter puts it before or after that action on the same level; a
 // project line takes it to the project's top level. The core moveOps decides what may go where. While dragging, the
 // result is drawn: a blue line between rows (before/after) or an indented preview row under the action (inside).

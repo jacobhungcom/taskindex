@@ -1,4 +1,4 @@
-// The timeline's relations in day units (docs/timeline.md), for the iPhone: brackets over subtasks, a summary line and
+// The timeline's relations in day units, for the iPhone: brackets over subtasks, a summary line and
 // progress per project, sequential arrows and the next action, predecessor arrows cut into per-row pieces, folding,
 // and conflicts that folding never hides. x = days from the window's first day (0 = its left edge); a bar spans
 // [left, left+size). The web draws the same rules in pixels in src/web/timeline.ts.
@@ -11,7 +11,7 @@ import { dayDistance, taskDates, timelineSegment } from './timeline';
 import type { PerspectiveSelection } from './scope';
 
 const field=(item:Item,key:string)=>item.fields[key]?.value;
-// hook: bar to bar into the successor's start (docs/timeline.md). x = the predecessor's edge (its finish for 'right',
+// hook: bar to bar into the successor's start. x = the predecessor's edge (its finish for 'right',
 // its start for 'left'), from = its bar's start, to = the successor's start. The drawing picks an L (down from under the
 // predecessor, one turn into `to`) when there is room under the bar, else an S (out of the side, along the gap between
 // the rows, in from the left). over = the bars [left, right] on the rows in between: the drawing keeps its vertical line

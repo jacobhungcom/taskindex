@@ -250,7 +250,7 @@ function dispatch(method:string,json:string):string {
     case 'timelinePage': {
       // Same rows and relations as the web (core timelineLayout): completed and dropped actions, brackets, the project
       // line, sequential and predecessor arrows, folding (a.collapsed), undated parents drawn as their subtasks' span.
-      // A custom range (a.range {from,to}, at most a year) replaces the zoom's window, like the web (docs/timeline.md).
+      // A custom range (a.range {from,to}, at most a year) replaces the zoom's window, like the web.
       const custom=a.range&&typeof a.range.from==='string'&&typeof a.range.to==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(a.range.from)&&/^\d{4}-\d{2}-\d{2}$/.test(a.range.to)&&a.range.from<=a.range.to&&dayDistance(a.range.from,a.range.to)<TIMELINE_RANGE_MAX_DAYS?{from:a.range.from as string,to:a.range.to as string}:null;
       // One segment (closed actions included) feeds the layout, the rows and the undated list (open ones only).
       const range=custom??timelineWindow(a.anchor,a.zoom,a.offset),views=new Map(core.query(state,{includeCompleted:true}).map(i=>[i.id,i]));
@@ -259,7 +259,7 @@ function dispatch(method:string,json:string):string {
       const row=(i:typeof state.entities.task[string],depth:number)=>{const d=taskDates(i,a.now);return {task:views.get(i.id),depth,...d,startOffset:dayDistance(range.from,d.start||d.end||range.from),endOffset:dayDistance(range.from,d.overdue&&d.kind==='bar'&&d.end<a.now.slice(0,10)?a.now.slice(0,10):d.end||d.start||range.from),planOffset:d.plannedDay?dayDistance(range.from,d.plannedDay):-9999,dueOffset:d.dueDay?dayDistance(range.from,d.dueDay):-9999,deferOffset:d.deferDay&&d.deferDay<d.start?dayDistance(range.from,d.deferDay):-9999};};
       const head=(g:typeof segment.groups[number])=>({id:g.id,name:g.project?String(g.project.fields.name?.value??''):(a.language==='en'?'Inbox':'收件匣'),path:g.path.map(i=>String(i.fields.name?.value??'')).join(' › ')});
       const groups=(gs:typeof segment.groups)=>gs.map(g=>({...head(g),rows:g.tasks.map(i=>row(i,segment.depth.get(i.id)??0))}));
-      // Critical path (a.critical, only with a scope; docs/timeline.md 要徑): per row critical / float / slackTo (day offset
+      // Critical path (a.critical, only with a scope): per row critical / float / slackTo (day offset
       // of the latest finish) / noDuration, per project the earliest finish, and the busy days of the window.
       const cp=a.critical&&a.scope?scopeCriticalPath(state,a.now,a.scope):null;
       const crit=(id:string)=>{const c=cp?.tasks.get(id);return c&&!c.done?{critical:c.critical&&!c.summary,float:c.float,slackTo:dayDistance(range.from,c.lf!),noDuration:c.noDuration}:{};};
@@ -274,7 +274,7 @@ function dispatch(method:string,json:string):string {
     case 'timelineFit': {const fit=timelineFit(state,a.now,a.scope??null);result=fit?{zoom:fit.zoom,offset:timelineOffsetForDay(a.now.slice(0,10),fit.zoom,fit.day)}:null;break;}
     // 整個範圍: the scope's open work with 3 days either side, at most a year.
     case 'timelineSpan': result=timelineSpan(state,a.now,a.scope??null);break;
-    // Timeline gestures on the iPhone (docs/timeline.md). Each returns ops for taskOps, [] when nothing changes.
+    // Timeline gestures on the iPhone. Each returns ops for taskOps, [] when nothing changes.
     // Long-press drag: the same rule as the web (plan only; the due icon moves due).
     case 'timelineDragOps': {const item=state.entities.task[a.id];const fields=item&&!item.deleted?timelineDragFields(item,a.now,a.mode,Number(a.days)||0):null;
       result=fields?Object.entries(fields).map(([field,value])=>({op:'set',entity:'task',id:a.id,field,value})):[];break;}

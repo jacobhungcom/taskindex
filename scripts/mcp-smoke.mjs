@@ -1,3 +1,4 @@
+import {readFileSync} from 'node:fs';
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
 const base=process.env.BASE_URL??'http://127.0.0.1:8787';
 const admin=process.env.ADMIN_TOKEN;
@@ -19,7 +20,7 @@ try{
  await client.connect(transport);
  pass('server instructions',client.getInstructions()?.includes('idempotencyKey'));
  pass('overview instruction',client.getInstructions()?.includes('call overview first'));
- pass('server version',client.getServerVersion()?.version==='0.16.0');
+ pass('server version',client.getServerVersion()?.version===JSON.parse(readFileSync(new URL('../package.json',import.meta.url),'utf8')).version);
  pass('critical_path tool listed',(await client.listTools()).tools.some(t=>t.name==='critical_path'));
  const call=async(name,args)=>{const response=await client.callTool({name,arguments:args});if(response.isError)throw new Error(JSON.stringify(response));return JSON.parse(response.content.find(x=>x.type==='text').text)};
  const readonly=await create('ai','readonly');

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { handleMcp } from '../src/mcp';
 import type { Env } from '../src/worker';
 
-// docs/timeline.md 草稿排程: AI plans with lengths and dependencies, reads the draft, applies it with the fingerprint.
+// Draft schedule: AI plans with lengths and dependencies, reads the draft, applies it with the fingerprint.
 describe('MCP draft schedule', () => {
   it('previews the same layout as the web, refuses a stale fingerprint, applies once, retries safely', async () => {
     const ns = (env as Env).USER_LOG;

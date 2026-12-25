@@ -585,7 +585,7 @@ export class UserLog extends DurableObject<Env> {
         if(!kind||!id||!entity||entity.deleted)return timedJson({error:`${kind??'project'} not found`},400);
         return timedJson(criticalPathReport(state,format(current),{kind,id}));
       }
-      // Draft schedule (docs/timeline.md 草稿排程): the same layout as the web timeline's dashed bars, read only.
+      // Draft schedule: the same layout as the web timeline's dashed bars, read only.
       if(input.kind==='draftSchedule'){
         const kind=filter.projectId?'project':filter.folderId?'folder':null,id=filter.projectId??filter.folderId;
         const entity=kind&&id?state.entities[kind][id]:undefined;

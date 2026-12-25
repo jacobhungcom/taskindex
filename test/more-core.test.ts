@@ -25,7 +25,7 @@ describe('shared more rules',()=>{
   expect(timelineWindow('2026-10-26','day',1)).toEqual({from:'2026-10-27',to:'2026-10-27'});
   expect(timelineWindow('2026-10-26','week',-1)).toEqual({from:'2026-10-19',to:'2026-10-25'});
   expect(timelineWindow('2024-01-31','month',1)).toEqual({from:'2024-02-01',to:'2024-02-29'});
-  // A quarter is 13 weeks from the Monday two weeks before today's week (docs/timeline.md, 2026-11-17).
+  // A quarter is 13 weeks from the Monday two weeks before today's week.
   expect(timelineWindow('2026-11-17','quarter')).toEqual({from:'2026-11-02',to:'2027-01-31'});
   expect(timelineWindow('2026-10-26','quarter')).toEqual({from:'2026-10-12',to:'2027-01-10'});
   expect(timelineWindow('2026-10-26','quarter',1)).toEqual({from:'2027-01-11',to:'2027-04-11'});

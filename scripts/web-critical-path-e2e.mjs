@@ -2,7 +2,7 @@ import './local-only.mjs';
 import { chromium } from 'playwright';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-// Critical path on the timeline (docs/timeline.md 要徑): the toggle only shows with a scope; on, critical bars get a red
+// Critical path on the timeline: the toggle only shows with a scope; on, critical bars get a red
 // ring, the others say how many days they can slip (dotted line to the latest finish), a missed due day says "N days
 // late", tasks without a length are marked, the project row shows the earliest finish, busy days get a red count.
 const base=process.env.BASE_URL??'http://127.0.0.1:8787',password=process.env.WEB_PASSWORD;

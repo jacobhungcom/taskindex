@@ -24,4 +24,4 @@
 - 伺服器：`src/worker.ts` 上傳檢查大小與雜湊。
 - 網頁：`src/web/attachments.ts`（算雜湊、上傳、帶 token 下載成 blob URL）；`main.ts` 的 `attachmentSection`、`addAttachments`、`openAttachment`。檔案可以從桌面拖進附件區塊。圖片點開新分頁，其他檔案直接下載。
 - iPhone：`GTDCore` 的 `Store.uploadAttachment`／`attachmentFile`（快取在 Caches/attachments/<sha256>）；`AttachmentsView.swift` 用相簿（PhotosPicker）和檔案（fileImporter）加入，用 Quick Look 預覽。
-- 測試：`test/attachments.test.ts`、`test/api.test.ts`（413）、`scripts/web-attachments-e2e.mjs`、iOS App 的測試（不開源）（系統的相簿／檔案選擇器 XCUITest 點不到，iPhone 的上傳要實機手動試）。
+- 測試：`test/attachments.test.ts`、`test/api.test.ts`（413）、`scripts/web-attachments-e2e.mjs`、iOS App 的測試（不開源；系統的相簿／檔案選擇器 XCUITest 點不到，iPhone 的上傳要實機手動試）。
