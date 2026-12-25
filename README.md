@@ -273,4 +273,14 @@ TaskIndex 網頁版的所有功能都免費，以後也是。如果它對你有�
 
 [Apache License 2.0](LICENSE)。其他專案的圖示與地圖資料列在 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。授權不包含 TaskIndex 名稱與圖示的使用權（第 6 條）：如果你發布自己的版本，請另取名稱。
 
+**使用 TaskIndex 的程式時：** 你可以使用、修改，也可以用在商業用途。散布原版或修改版時，請附上 [LICENSE](LICENSE)、保留 [NOTICE](NOTICE) 裡的作者與來源，並註明你改過哪些檔案（第 4 條）。
+
+如果你只是自己架來用，不需要註明。但如果你願意在網站、文章或專案裡提到它，我會很高興。可以直接複製這一行：
+
+```md
+使用 [TaskIndex](https://github.com/jacobhungcom/taskindex) 製作，作者 Jacob Hung
+```
+
+GTD® 和 Getting Things Done® 是 David Allen Company 的註冊商標。TaskIndex 是獨立開發的工具，與 David Allen Company 沒有關係，也沒有得到該公司的授權或背書。
+
 回報資安問題請見 [SECURITY.md](SECURITY.md)。

@@ -23,7 +23,7 @@ Please do not test against deployments you do not own. Every TaskIndex installat
 
 ## Supported versions
 
-Only the latest commit on `main` gets fixes. Self-hosted installations get them by updating (see "To update later" in the [README](README.en.md)).
+Only the latest commit on `main` gets fixes. Self-hosted installations get them by updating (see [Updating to a new version](README.en.md#updating-to-a-new-version)).
 
 ## Keeping your own deployment safe
 

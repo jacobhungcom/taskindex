@@ -273,4 +273,14 @@ Every feature of the TaskIndex web app is free and will stay free. If it helps y
 
 [Apache License 2.0](LICENSE). Icons and map data from other projects are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). The license does not grant use of the TaskIndex name or icon (section 6): if you publish your own version, give it another name.
 
+**Using the code:** you may use it, change it and use it commercially. When you distribute the original or a changed version, include the [LICENSE](LICENSE), keep the author and source in [NOTICE](NOTICE), and state which files you changed (section 4).
+
+You do not need to credit anyone when you only run it for yourself. If you would like to mention it on your site, in an article or in your project, I would be glad. You can copy this line:
+
+```md
+Built with [TaskIndex](https://github.com/jacobhungcom/taskindex) by Jacob Hung
+```
+
+GTD® and Getting Things Done® are registered trademarks of the David Allen Company. TaskIndex is an independent project; it is not affiliated with, sponsored by or endorsed by the David Allen Company.
+
 To report a security problem, see [SECURITY.md](SECURITY.md).

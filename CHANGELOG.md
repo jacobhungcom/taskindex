@@ -6,6 +6,20 @@ These numbers are for the server and web app in this repo. The iPhone app has it
 
 每一版的變動，最新的在最上面。這裡的版本號是伺服器和網頁的，iPhone App 有自己的版本號。
 
+## 1.0.3 (2026-12-25)
+
+Documentation only; the server and web app work the same as in 1.0.2. The license is still Apache 2.0.
+
+- New [NOTICE](NOTICE) file with the author and source. The README explains what to keep when you distribute TaskIndex or your own version of it, and has a line you can copy to credit it.
+- The README says that GTD® is a trademark of the David Allen Company and that TaskIndex is not affiliated with it.
+- **To update:** nothing extra to do.
+
+只改文件，伺服器和網頁的功能跟 1.0.2 一樣。授權仍是 Apache 2.0。
+
+- 新增 [NOTICE](NOTICE)，寫明作者與來源。README 說明散布 TaskIndex 或修改版時要保留什麼，也附上一行可以直接複製的署名文字。
+- README 註明 GTD® 是 David Allen Company 的商標，TaskIndex 與該公司沒有關係。
+- **更新時：** 不用額外處理。
+
 ## 1.0.2 (2026-12-25)
 
 Documentation only; the server and web app work the same as in 1.0.1.
