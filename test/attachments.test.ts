@@ -1,0 +1,57 @@
+import { expect, it } from 'vitest';
+import { replay } from '../src/core/state';
+import { validatePayload } from '../src/core/payload';
+import { addAttachmentOps, attachmentRejection, attachmentsOf, formatBytes, isPreviewable, removeAttachmentOps, validAttachments, ATTACHMENT_MAX_BYTES } from '../src/core/attachments';
+import type { StoredTransaction } from '../src/protocol';
+import type { Op } from '../src/core/types';
+const sha = (c: string) => c.repeat(64);
+const pdf = {sha256: sha('a'), name: '報價單.pdf', type: 'application/pdf', size: 1200};
+const png = {sha256: sha('b'), name: 'photo.png', type: 'image/png', size: 300};
+const tx = (seq: number, ops: Op[]): StoredTransaction => ({seq, id: `t${seq}`, parents: seq > 1 ? [`t${seq - 1}`] : [], hlc: `${seq}.0000.d`, deviceId: 'd', receivedAt: '', payload: {v: 1, ops}});
+it('validates the attachments field shape, size cap and unique hashes', () => {
+  const set = (value: unknown) => validatePayload({v: 1, ops: [{op: 'set', entity: 'task', id: 'x', field: 'attachments', value}]});
+  expect(set([pdf, png])).toBe(true);
+  expect(set(null)).toBe(true);
+  expect(set([pdf, pdf])).toBe(false);
+  expect(set([{...pdf, size: ATTACHMENT_MAX_BYTES + 1}])).toBe(false);
+  expect(set([{...pdf, sha256: 'ABC'}])).toBe(false);
+  expect(set([{...pdf, extra: 1}])).toBe(false);
+  expect(set([{...pdf, name: ''}])).toBe(false);
+  expect(validatePayload({v: 1, ops: [{op: 'set', entity: 'project', id: 'p', field: 'attachments', value: [pdf]}]})).toBe(false);
+  expect(validAttachments(Array.from({length: 51}, (_, i) => ({...pdf, sha256: i.toString(16).padStart(64, '0')})))).toBe(false);
+});
+it('adds (dedupe by hash, newest name wins), removes, and clears to null', () => {
+  let s = replay([tx(1, [{op: 'create', entity: 'task', id: 'x', fields: {name: 'x'}}])]);
+  const add = addAttachmentOps(s, 'x', [pdf, png]);
+  expect(add).toEqual([{op: 'set', entity: 'task', id: 'x', field: 'attachments', value: [pdf, png]}]);
+  s = replay([tx(1, [{op: 'create', entity: 'task', id: 'x', fields: {name: 'x'}}]), tx(2, add)]);
+  expect(attachmentsOf(s.entities.task.x).map(a => a.name)).toEqual(['報價單.pdf', 'photo.png']);
+  expect((addAttachmentOps(s, 'x', [{...pdf, name: 'v2.pdf'}])[0] as {value: {name: string}[]}).value.map(a => a.name)).toEqual(['photo.png', 'v2.pdf']);
+  expect(removeAttachmentOps(s, 'x', png.sha256)).toEqual([{op: 'set', entity: 'task', id: 'x', field: 'attachments', value: [pdf]}]);
+  expect(removeAttachmentOps(s, 'x', sha('c'))).toEqual([]);
+  expect(addAttachmentOps(s, 'missing', [pdf])).toEqual([]);
+  const one = replay([tx(1, [{op: 'create', entity: 'task', id: 'y', fields: {name: 'y', attachments: [pdf]}}])]);
+  expect(removeAttachmentOps(one, 'y', pdf.sha256)[0]).toMatchObject({value: null});
+});
+it('previews only safe raster images and formats sizes', () => {
+  expect(isPreviewable(png)).toBe(true);
+  expect(isPreviewable({...png, type: 'image/svg+xml'})).toBe(false);
+  expect(isPreviewable({...png, type: 'IMAGE/JPEG; q=1'})).toBe(true);
+  expect(formatBytes(900)).toBe('900 B');
+  expect(formatBytes(412 * 1024)).toBe('412 KB');
+  expect(formatBytes(3.25 * 1024 * 1024)).toBe('3.3 MB');
+  expect(attachmentRejection(ATTACHMENT_MAX_BYTES + 1, 0)).toBe('tooLarge');
+  expect(attachmentRejection(10, 50)).toBe('tooMany');
+  expect(attachmentRejection(10, 49)).toBeNull();
+});
+it('scales photos to a 2048 px long side and renames them to .jpg', async () => {
+  const { compressedSize, jpegName, COMPRESS_TYPES } = await import('../src/core/attachments');
+  expect(compressedSize(4032, 3024)).toEqual({width: 2048, height: 1536});
+  expect(compressedSize(1000, 3000)).toEqual({width: 683, height: 2048});
+  expect(compressedSize(800, 600)).toEqual({width: 800, height: 600});
+  expect(jpegName('IMG_0001.HEIC')).toBe('IMG_0001.jpg');
+  expect(jpegName('報價.單.png')).toBe('報價.單.jpg');
+  expect(jpegName('noext')).toBe('noext.jpg');
+  expect(COMPRESS_TYPES).not.toContain('image/gif');
+  expect(COMPRESS_TYPES).not.toContain('image/svg+xml');
+});

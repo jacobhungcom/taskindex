@@ -1,0 +1,35 @@
+name: Encrypted GTD backup
+on:
+  schedule:
+    - cron: '0 20 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: gtd-backup
+  cancel-in-progress: false
+jobs:
+  pull:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install age
+        run: sudo apt-get update && sudo apt-get install -y age
+      - name: Pull and encrypt
+        env:
+          GTD_BACKUP_TOKEN: ${{ secrets.GTD_BACKUP_TOKEN }}
+          GTD_URL: ${{ vars.GTD_URL }}
+          AGE_RECIPIENT: ${{ vars.AGE_RECIPIENT }}
+        run: node pull.mjs
+      - name: Commit ciphertext and cursor
+        run: |
+          git config user.name 'GTD Backup'
+          git config user.email 'backup@users.noreply.github.com'
+          git add data state
+          if ! git diff --cached --quiet; then
+            git commit -m 'Update encrypted GTD backup'
+            git push
+          fi

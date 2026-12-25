@@ -1,0 +1,12 @@
+import type { StoredTransaction } from '../protocol';
+export type Entity = 'task'|'project'|'folder'|'tag'|'perspective';
+export type Location = {kind:'inbox'}|{kind:'project'|'task';id:string};
+export type Op = {op:'create';entity:Entity;id:string;fields:Record<string,unknown>}|{op:'set';entity:Entity;id:string;field:string;value:unknown}|{op:'delete'|'restore';entity:Entity;id:string}|{op:'tagAdd'|'tagRemove';taskId:string;tagId:string};
+export type Payload = {v:1;ops:Op[]};
+export type Version = {value:unknown;hlc:string;txId:string;seq:number};
+export type Conflict = {entity:Entity;id:string;field:string;winner?:Version;loser?:Version;reason?:string;txId?:string};
+export type Item = {id:string;fields:Record<string,Version>;deleted:boolean;tags:string[]};
+export type State = {entities:Record<Entity,Record<string,Item>>;conflicts:Conflict[];transactions:Record<string,Pick<StoredTransaction,'seq'|'parents'|'deviceId'>>;tips:Record<string,boolean>;moveVersions:Partial<Record<Entity,Record<string,Version[]>>>;blockedMoves:Partial<Record<Entity,boolean>>;tagVersions:Record<string,{add?:Version;remove?:Version;tokens:Record<string,Version>}>;linear:boolean;lastTxId:string|null};
+export type TaskFilter = {inbox?:boolean;projectId?:string;folderId?:string;includeDescendants?:boolean;tagId?:string;dueBefore?:string;createdBefore?:string;flagged?:boolean;includeCompleted?:boolean;includeDeleted?:boolean;keyword?:string};
+export type TaskStatus = 'active'|'onHold'|'completed'|'dropped';
+export type TaskView = {id:string;name:string;status:TaskStatus;note?:string;url?:string;location?:Location;rank?:string;dueAt?:string;deferAt?:string;plannedAt?:string;completedAt?:string;flagged?:boolean;deleted:boolean;tags:string[]};

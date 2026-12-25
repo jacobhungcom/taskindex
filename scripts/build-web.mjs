@@ -1,0 +1,11 @@
+import { build } from 'esbuild';
+import { readFile, writeFile } from 'node:fs/promises';
+await build({ entryPoints: ['src/web/main.ts'], bundle: true, minify: true, format: 'esm', outfile: 'public/app/main.js', target: 'es2022', loader: { '.css': 'css', '.png': 'dataurl' } });
+const brand = await build({ entryPoints: ['src/brand.ts'], bundle: true, write: false, format: 'esm' });
+const { APP_NAME } = await import('data:text/javascript;base64,' + Buffer.from(brand.outputFiles[0].contents).toString('base64'));
+const htmlName = APP_NAME.replace(/[&<>"']/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[c]));
+const html = await readFile('public/app/index.html', 'utf8');
+await writeFile('public/app/index.html', html.replace(/<title>[^<]*<\/title>/, `<title>${htmlName} · Actions</title>`));
+const manifest = JSON.parse(await readFile('public/app/manifest.webmanifest', 'utf8'));
+manifest.name = APP_NAME; manifest.short_name = APP_NAME;
+await writeFile('public/app/manifest.webmanifest', JSON.stringify(manifest, null, 2) + '\n');
