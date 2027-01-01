@@ -9,7 +9,7 @@ export async function gzip(text: string): Promise<ArrayBuffer> {
 }
 export interface BackupInfo { seq: number; at: string; size: number; objects: { key: string; size: number }[] }
 // Full transaction snapshots retain tombstones, conflicts and original causal metadata.
-export async function writeBackup(bucket: R2Bucket, userId: string, rows: StoredTransaction[], previous: number, now = new Date()): Promise<BackupInfo> {
+export async function writeBackup(bucket: R2Bucket, userId: string, rows: StoredTransaction[], previous: number, now = new Date(), aiNotes: string | null = null): Promise<BackupInfo> {
   const day = now.toISOString().slice(0, 10).replaceAll('-', ''), prefix = `backups/${userId}/`, objects: BackupInfo['objects'] = [];
   const put = async (key: string, text: string) => {
     const bytes = await gzip(text);
@@ -19,6 +19,13 @@ export async function writeBackup(bucket: R2Bucket, userId: string, rows: Stored
   const delta = rows.filter(row => row.seq > previous);
   if (delta.length) await put(`${prefix}tx/${day}-${delta[0].seq}-${delta.at(-1)!.seq}.jsonl.gz`, jsonl(delta));
   await put(`${prefix}snapshot/${day}.json.gz`, JSON.stringify({ format: 'gtd-transactions-v1', transactions: rows }));
+  // One file, overwritten every day, so text removed from the notes also leaves the backup. A database that never had
+  // notes (a new or lost one) passes null and leaves the last good copy alone.
+  if (aiNotes !== null) {
+    const key = `${prefix}ai-notes.md`, bytes = new TextEncoder().encode(aiNotes);
+    await bucket.put(key, bytes, { httpMetadata: { contentType: 'text/markdown; charset=utf-8' } });
+    objects.push({ key, size: bytes.byteLength });
+  }
   const cutoff = new Date(now.getTime() - 365 * 86400000).toISOString().slice(0, 10).replaceAll('-', '');
   let cursor: string | undefined;
   do {
@@ -49,7 +56,7 @@ export function csv(rows: unknown[][]): string {
     return /[",\r\n]/.test(text) ? '"' + text.replaceAll('"', '""') + '"' : text;
   }).join(',')).join('\r\n') + '\r\n';
 }
-export function exportFiles(rows: StoredTransaction[]): Record<string, string> {
+export function exportFiles(rows: StoredTransaction[], aiNotes: string | null = null): Record<string, string> {
   const state = replay(rows), field = (item: Item | undefined, key: string): any => item?.fields[key]?.value ?? '';
   const live = (entity: keyof State['entities']) => Object.values(state.entities[entity]).filter(item => !item.deleted);
   const folderPath = (id: string): string => {
@@ -70,6 +77,7 @@ export function exportFiles(rows: StoredTransaction[]): Record<string, string> {
     'transactions.jsonl': jsonl(rows),
     'tasks.csv': csv([['ID','名稱','狀態','專案路徑','標籤','延後日','計畫日','到期日','完成日','旗標','預估分鐘','備註'], ...live('task').map(item => [item.id, field(item,'name'),taskStatus(item),projectPath(item),item.tags.map(id=>field(state.entities.tag[id],'name')).join(';'),...['deferAt','plannedAt','dueAt','completedAt','flagged','estimateMinutes','note'].map(key=>field(item,key))])]),
     'projects.csv': csv([['ID','名稱','資料夾路徑','狀態','備註'], ...live('project').map(item=>[item.id,field(item,'name'),folderPath(field(item,'folderId')),field(item,'status'),field(item,'note')])]),
-    'tags.csv': csv([['ID','名稱','母標籤','狀態','備註'],...live('tag').map(item=>[item.id,field(item,'name'),field(state.entities.tag[field(item,'parentId')],'name'),field(item,'status'),field(item,'note')])])
+    'tags.csv': csv([['ID','名稱','母標籤','狀態','備註'],...live('tag').map(item=>[item.id,field(item,'name'),field(state.entities.tag[field(item,'parentId')],'name'),field(item,'status'),field(item,'note')])]),
+    ...(aiNotes === null ? {} : { 'ai-notes.md': aiNotes })
   };
 }

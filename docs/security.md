@@ -39,6 +39,7 @@ Every browser, phone and AI client has its own token. The server stores only a S
 ## Data
 
 - Changes are added to a log that has no edit or delete endpoint, so a mistake can be traced and undone. Deleted tasks therefore stay in the log.
+- [Notes for AI](ai-notes.md) are kept outside that log, so an earlier version can be deleted for good. Text that looks like a password or key is refused, but the check cannot catch everything.
 - Attachments need a token to download. Only common image types open in the browser; everything else is downloaded.
 - Backups are described in [backup.md](backup.md).
 

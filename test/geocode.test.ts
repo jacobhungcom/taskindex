@@ -18,7 +18,7 @@ it('splits Taiwanese addresses into city, district, road and number', () => {
 it('asks Nominatim with structured search, falling back from the house number to the road', async () => {
   const calls: URLSearchParams[] = [];
   const fake = (rows: unknown[][]) => (async (url: string, init?: RequestInit) => {
-    expect(new Headers(init?.headers).get('User-Agent')).toBe('gtd-selfhost/1.0');
+    expect(new Headers(init?.headers).get('User-Agent')).toBe('taskindex-selfhost/1.0');
     calls.push(new URL(url).searchParams);
     return new Response(JSON.stringify(rows[calls.length - 1] ?? []));
   }) as typeof fetch;

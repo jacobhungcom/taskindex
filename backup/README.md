@@ -7,8 +7,8 @@
 1. 本機安裝 `age`（macOS：`brew install age`）。在 repo 外產生金鑰：
 
    ```sh
-   age-keygen -o /tmp/gtd-backup-identity.key
-   age-keygen -y /tmp/gtd-backup-identity.key
+   age-keygen -o /tmp/taskindex-backup-identity.key
+   age-keygen -y /tmp/taskindex-backup-identity.key
    ```
 
    把私鑰存入 1Password；保留獨立安全副本。公鑰 `age1...` 可以公開；私鑰不可進 Git／GitHub Actions。測試還原成功後由管理員清理暫存私鑰。
@@ -33,11 +33,11 @@
 在 repo 外的工作目錄操作，以環境變數指定**私鑰檔案路徑**：
 
 ```sh
-export AGE_IDENTITY_FILE=/安全位置/gtd-backup-identity.key
+export AGE_IDENTITY_FILE=/安全位置/taskindex-backup-identity.key
 node /備份repo絕對路徑/restore.mjs \
   --dir /備份repo絕對路徑 \
-  --output /tmp/gtd-restore-本次唯一名稱/transactions.jsonl \
-  --attachments-dir /tmp/gtd-restore-本次唯一名稱/attachments \
+  --output /tmp/taskindex-restore-本次唯一名稱/transactions.jsonl \
+  --attachments-dir /tmp/taskindex-restore-本次唯一名稱/attachments \
   --replay
 ```
 

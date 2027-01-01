@@ -16,9 +16,11 @@
 | 1：DO PITR | SQLite SQL／KV 的時間點書籤 | Cloudflare 最近 30 天，實際可用性部署後驗證 |
 | 2：R2 | 台北 03:30（UTC `30 19 * * *`），只處理 `BACKUP_USERS=['me']` | 全量交易快照 365 天；增量永久 |
 | 3：GitHub private | 台北 04:00（GitHub 常延後數小時），age 公鑰加密交易與附件 | repo 全歷史，自行管理容量 |
-| 匯出 | 設定頁下載完整 JSONL 與 task/project/tag 三份 BOM CSV | 使用者自行保存 |
+| 匯出 | 設定頁下載完整 JSONL 與 task/project/tag 三份 BOM CSV，有筆記時加 `ai-notes.md` | 使用者自行保存 |
 
 R2 沿用 `gtd-attachments` bucket，前綴 `backups/<userId>/`。`tx/YYYYMMDD-fromSeq-toSeq.jsonl.gz` 只含上次成功 seq 之後的交易；`snapshot/YYYYMMDD.json.gz` 是 `{format:'gtd-transactions-v1',transactions:[...]}` 的完整交易日誌，可單獨 replay 還原，不含 token／登入秘密。日期依 UTC。沒有新交易仍寫當日快照；同日手動執行會更新當日快照。顯示的大小是最後一次成功執行所寫物件的 gzip bytes 總和，不是 bucket 總大小。
+
+`ai-notes.md` 是「給 AI 的筆記」目前的文字，每天覆蓋同一個檔案（規則見 [ai-notes.md](ai-notes.md)）。
 
 全部 R2 寫入與舊快照清理完成才更新 DO 的 `backup-info`（seq／at／size／objects）。失敗保留上次成功游標，記「備份失敗」安全事件並走 S3 security webhook；成功不通知。附件留在原 R2 key，不重複複製到 R2 備份。備份不會修改既有交易與附件；新增備份 metadata、安全事件及清理到期備份快照屬預期維護。
 
@@ -36,7 +38,7 @@ curl --fail-with-body -X POST "$GTD_URL/admin/backup/run?userId=restore-source-t
 - 設定頁命名、一次顯示、複製與作廢沿用裝置管理；新增備份 token 需最近 10 分鐘驗證。管理員 `/admin/tokens` 也接受 backup。
 - 設定頁顯示 R2 最近成功時間與大小，以及 backup token 的最大 last_used_at（沿 S3 最多每 10 分鐘觸碰一次；首次建立也會 stamp，尚未拉取時可能顯示建立時間）。不是一次外部備份完整成功的證明，要同時查看 Action。
 - 附件列表依歷史 payload 的 SHA-256 字串保守收集，包括刪除、覆蓋舊值；按 sha 排序，以 `after=<sha>&limit=100` 分頁（上限 500），回 `attachments:[{sha256,size}]`、`hasMore`、`cursor`；size null 代表找不到原檔。核心暫無附件專用欄位，不修改核心。
-- 匯出 POST `/v1/account/export` 只收 me 的 device，先檢查 10 分鐘重新驗證。JSON 回傳四份檔案，前端分別下載。瀏覽器需允許多檔下載。JSONL 包括刪除與全部因果 metadata；CSV 僅未刪除項目，含名稱、狀態、專案完整資料夾路徑、標籤、四日期、旗標、預估與備註。CSV 依 RFC 4180 跳脫並附 BOM，公式起始字元補單引號，避免 Excel 執行公式。
+- 匯出 POST `/v1/account/export` 只收 me 的 device，先檢查 10 分鐘重新驗證。JSON 回傳四份檔案（有筆記時五份），前端分別下載。瀏覽器需允許多檔下載。JSONL 包括刪除與全部因果 metadata；CSV 僅未刪除項目，含名稱、狀態、專案完整資料夾路徑、標籤、四日期、旗標、預估與備註。CSV 依 RFC 4180 跳脫並附 BOM，公式起始字元補單引號，避免 Excel 執行公式。
 
 ## PITR 唯讀書籤與管理員手動復原
 

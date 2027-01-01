@@ -1,4 +1,5 @@
 import { writeBackup, attachmentHashes, exportFiles, type BackupInfo } from './backup';
+import { AiNotes, NotesError } from './ai-notes';
 import { SecurityStore, metadata, type SecurityNotice } from './auth/security';
 import { AuthService } from './auth/service';
 import { dueCandidates, notificationPayload, securityPayload, occurrenceKey, quietUntil, type DueTask, type QuietHours } from './notify';
@@ -136,7 +137,7 @@ export class UserLog extends DurableObject<Env> {
       if(!/^[A-Za-z0-9_-]{1,64}$/.test(userId))return json({error:'Invalid userId'},400);
       try {
         const previous=await this.ctx.storage.get<BackupInfo>('backup-info');
-        const result=await writeBackup(this.env.ATTACHMENTS,userId,this.backupRows(),previous?.seq??0);
+        const result=await writeBackup(this.env.ATTACHMENTS,userId,this.backupRows(),previous?.seq??0,new Date(),new AiNotes(this.ctx.storage.sql).markdown());
         await this.ctx.storage.put('backup-info',result);return json(result);
       }catch{
         await new SecurityStore(this.ctx.storage.sql,text=>this.securityNotice(text)).record('backup_failed','cron','',{ip:'unknown',country:'',ua:''});
@@ -147,7 +148,7 @@ export class UserLog extends DurableObject<Env> {
       const external=this.ctx.storage.sql.exec("SELECT MAX(last_used_at) AS at FROM tokens WHERE kind='backup'").one().at;
       return json({r2:await this.ctx.storage.get<BackupInfo>('backup-info')??null,externalAt:external??null});
     }
-    if(url.pathname === '/internal/backup/export' && request.method==='GET')return json({files:exportFiles(this.backupRows())});
+    if(url.pathname === '/internal/backup/export' && request.method==='GET')return json({files:exportFiles(this.backupRows(),new AiNotes(this.ctx.storage.sql).markdown())});
     if(url.pathname === '/internal/backup/attachments' && request.method==='GET') {
       const after=url.searchParams.get('after')??'',raw=url.searchParams.get('limit')??'100';
       if((after&&!/^[a-f0-9]{64}$/.test(after))||!/^\d+$/.test(raw)||Number(raw)<1||Number(raw)>500)return json({error:'Invalid cursor or limit'},400);
@@ -157,6 +158,7 @@ export class UserLog extends DurableObject<Env> {
     }
     if (url.pathname.startsWith('/internal/security/')) return this.ctx.blockConcurrencyWhile(() => new AuthService(this.ctx.storage.sql, request.headers.has('X-Auth-Legacy') ? new TextDecoder().decode(Uint8Array.from(atob(request.headers.get('X-Auth-Legacy')!), c => c.charCodeAt(0))) : this.env.WEB_PASSWORD, callback => this.ctx.storage.transactionSync(callback), text => this.securityNotice(text), {defaultUsername: this.env.DEFAULT_USERNAME, setupCode: this.env.SETUP_CODE}).handle(request));
     if (url.pathname === '/internal/onboarding') return this.onboardingRequest(request);
+    if (url.pathname === '/internal/ai-notes') return this.aiNotesRequest(request);
     // Only the '__users' object answers these: the list of userIds /admin/tokens has created (see registered() in worker.ts).
     if (url.pathname === '/internal/registry/add' || url.pathname === '/internal/registry/has') {
       const { userId } = await request.json() as { userId?: unknown };
@@ -216,6 +218,26 @@ export class UserLog extends DurableObject<Env> {
       return new Response(null, { status: 101, webSocket: client });
     }
     return json({ error: 'Not found' }, 404);
+  }
+  // Notes for AI clients. X-Token-Kind comes from the Worker: an AI reads both parts but writes only its own.
+  private async aiNotesRequest(request: Request): Promise<Response> {
+    const respond = (value: unknown, status = 200) => Response.json(value, {status, headers:{'Cache-Control':'no-store'}});
+    const ai = request.headers.get('X-Token-Kind') !== 'device', tokenId = request.headers.get('X-Token-Id') ?? '';
+    const notes = new AiNotes(this.ctx.storage.sql), show = () => respond(ai ? notes.forAi() : notes.forWeb());
+    if (request.method === 'GET') return show();
+    if (request.method !== 'PUT' && (request.method !== 'DELETE' || ai)) return respond({error:'Not found'},404);
+    let input: Record<string, unknown> | null;
+    try { input = await request.json() as Record<string, unknown> | null; } catch { return respond({error:'Invalid JSON'},400); }
+    const section = input?.section;
+    try {
+      if (request.method === 'DELETE') notes.forget(input?.version);
+      else if (section !== 'notes' && (section !== 'rules' || ai)) return respond({error:'invalid',message:'Unknown section'},400);
+      else this.ctx.storage.transactionSync(() => notes.save(section, input?.content, input?.baseVersion, input?.summary, tokenId));
+    } catch (error) {
+      if (error instanceof NotesError) return respond({error:error.code,message:error.message},error.status);
+      throw error;
+    }
+    return show();
   }
   // Whether this account has finished or skipped the first-run guide, shared by the web and the iPhone.
   private async onboardingRequest(request: Request): Promise<Response> {

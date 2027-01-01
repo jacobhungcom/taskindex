@@ -26,15 +26,15 @@ try{
  assert(r.ok,`seed ${r.status}`);
  await page.evaluate(h=>location.hash=h,`#/project/${id('p')}/task/${id('r9')}`);await stable();await page.locator('#duplicate-task').waitFor();
  await page.locator('#duplicate-task').click();const dialog=page.locator('.duplicate-dialog');await dialog.waitFor();
- assert(await page.locator('#duplicate-months').inputValue()==='3','[months] first time 3');
+ assert(await page.locator('#duplicate-count').inputValue()==='3','[months] first time 3');
  assert(await page.locator('#duplicate-name').inputValue()===`第十次 ${unique} 2027/02-2027/04`,'[name] counts up and moves months: '+await page.locator('#duplicate-name').inputValue());
  const preview=await dialog.locator('.duplicate-preview li').allInnerTexts();
  assert(preview.length===2&&preview[0].includes('10/27 → 1/27')&&preview[1].includes('2/9 → 5/9'),'[preview] '+preview.join(' | '));
- assert((await dialog.locator('p').innerText())==='會一起複製 2 個子任務：','[preview] count');
- await page.locator('#duplicate-months').fill('2');
+ assert((await dialog.locator('p:not(.duplicate-hint)').innerText())==='會一起複製 2 個子任務：','[preview] count');
+ await page.locator('#duplicate-count').fill('2');
  assert(await page.locator('#duplicate-name').inputValue()===`第十次 ${unique} 2027/01-2027/03`,'[name] follows the months');
  assert((await dialog.locator('.duplicate-preview li').first().innerText()).includes('10/27 → 12/27'),'[preview] follows the months');
- await page.locator('#duplicate-months').fill('3');await shot('dialog');
+ await page.locator('#duplicate-count').fill('3');await shot('dialog');
  await page.locator('#duplicate-confirm').click();await stable();
  assert(await dialog.count()===0,'[confirm] dialog closed');
  assert((await page.locator('.toast').innerText()).includes(`已複製「第十次 ${unique} 2027/02-2027/04」`),'[confirm] toast');
@@ -65,6 +65,36 @@ try{
  // Escape cancels; English labels.
  await page.evaluate(h=>location.hash=h,`#/project/${id('p')}/task/${id('r9')}`);await stable();
  await page.locator('#duplicate-task').click();await dialog.waitFor();await page.keyboard.press('Escape');await dialog.waitFor({state:'detached'});
+ // Whole project: ⓘ → 複製專案…, weeks keep the weekday, done tasks start again, one undo removes it.
+ await page.keyboard.press('Escape');await page.evaluate(h=>location.hash=h,`#/project/${id('p')}`);await stable();
+ const projectName=`第九次專案 ${unique} 2026/11-2027/01`,patch=[{op:'set',entity:'project',id:id('p'),field:'name',value:projectName},{op:'set',entity:'project',id:id('p'),field:'dueAt',value:'2027-01-09T17:00'}];
+ const head=(await (await fetch(base+'/v1/tx?after=0',{headers:{Authorization:`Bearer ${token}`}})).json()).transactions.at(-1).id;
+ assert((await fetch(base+'/v1/tx',{method:'POST',headers:{Authorization:`Bearer ${token}`,'Content-Type':'application/json'},body:JSON.stringify({transactions:[{id:crypto.randomUUID(),parents:[head],hlc:`${Date.now()}.0000.dup`,payload:{v:1,ops:patch}}]})})).ok,'[project] rename');
+ await page.waitForFunction(n=>document.querySelector('main')?.innerText.includes(n),projectName);
+ if(!await page.locator('#duplicate-project').isVisible())await page.locator('#entity-info').click();
+ await page.locator('#duplicate-project').scrollIntoViewIfNeeded();await shot('project-info');
+ await page.locator('#duplicate-project').click();await dialog.waitFor();
+ assert(await dialog.locator('h2').innerText()==='複製專案','[project] title');
+ await page.locator('#duplicate-unit').selectOption('weeks');
+ assert(await page.locator('#duplicate-count').inputValue()==='13','[project] 3 months = 13 weeks');
+ const copyName=`第十次專案 ${unique} 2027/02-2027/04`;
+ assert(await page.locator('#duplicate-name').inputValue()===copyName,'[project] name: '+await page.locator('#duplicate-name').inputValue());
+ const rows=await dialog.locator('.duplicate-preview li').allInnerTexts();
+ assert(rows.length===4&&rows[0].includes('1/9 → 4/10')&&rows[1].includes('11/9 → 2/8')&&rows[2].includes('10/27 → 1/26')&&rows[3].includes('2/9 → 5/11'),'[project] preview '+rows.join(' | '));
+ assert(await page.locator('#duplicate-hint').isVisible(),'[project] weekday hint');await shot('project-dialog');
+ await page.locator('#duplicate-confirm').click();await stable();
+ assert((await page.locator('.toast').innerText()).includes(`已複製「${copyName}」`),'[project] toast');
+ const newId=await page.evaluate(()=>location.hash.match(/^#\/project\/([^/]+)/)?.[1]);assert(newId&&newId!==id('p'),'[project] opens the copy');
+ const shown=(await page.locator('main [data-task]').allInnerTexts()).map(x=>x.split('\n')[0]);assert(shown.length===3,'[project] all three tasks open: '+shown.join(' | '));await shot('project-copied');
+ const log=(await (await fetch(base+'/v1/tx?after=0',{headers:{Authorization:`Bearer ${token}`}})).json()).transactions.flatMap(x=>x.payload.ops);
+ const made=log.find(o=>o.op==='create'&&o.id===newId);assert(made.fields.dueAt==='2027-04-10T17:00'&&made.fields.status==='active','[project] due moved');
+ assert(log.some(o=>o.op==='set'&&o.id===newId&&o.field==='nextReviewAt'&&o.value),'[project] next review set');
+ assert(await page.evaluate(()=>localStorage.getItem('gtd-duplicate-unit')+localStorage.getItem('gtd-duplicate-weeks'))==='weeks13','[project] unit remembered');
+ await page.locator('#toast-undo').click();await stable();
+ await shot('project-undone');assert((await page.evaluate(()=>location.hash)).startsWith(`#/project/${id('p')}`),'[project] undo returns to the original');
+ assert(!(await page.locator('main,.sidebar').allInnerTexts()).join().includes(copyName),'[project] one undo removes the copy');
+ // The command palette opens the same dialog.
+ await page.evaluate(h=>location.hash=h,`#/project/${id('p')}`);await stable();await page.keyboard.press('ControlOrMeta+k');await page.locator('#palette-search').fill('複製專案');await page.keyboard.press('Enter');await dialog.waitFor();await page.keyboard.press('Escape');await dialog.waitFor({state:'detached'});
  assert(!errors.length,`page errors: ${errors.join(' | ')}`);
- console.log('PASS web-duplicate-e2e: dialog, months default and remembered, name and dates follow, subtasks reset, links remapped, undo, Escape');console.log(screenshots.join('\n'));
+ console.log('PASS web-duplicate-e2e: dialog, months default and remembered, name and dates follow, subtasks reset, links remapped, undo, Escape; whole project by weeks, undo, command palette');console.log(screenshots.join('\n'));
 }finally{await browser.close();}

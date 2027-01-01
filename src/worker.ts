@@ -179,6 +179,11 @@ async function route(request: Request, env: Env): Promise<Response> {
       return proxy(auth.stub, '/internal/onboarding', request.method, request.method === 'PUT' ? request.body : null, { 'Content-Type': 'application/json' });
     }
 
+    if (url.pathname === '/v1/ai-notes') {
+      if (auth.identity.kind !== 'device') return json({ error: 'Unauthorized' }, 401);
+      return proxy(auth.stub, '/internal/ai-notes', request.method, ['PUT', 'DELETE'].includes(request.method) ? request.body : null, { 'Content-Type': 'application/json', 'X-Token-Id': auth.identity.id, 'X-Token-Kind': 'device' });
+    }
+
     if (url.pathname === '/v1/notifications' || url.pathname === '/v1/notifications/test') {
       if (auth.identity.kind !== 'device') return json({ error: 'Unauthorized' }, 401);
       return proxy(auth.stub, `/internal${url.pathname.slice(3)}`, request.method, request.method === 'PUT' ? request.body : null, { 'Content-Type': 'application/json' });

@@ -6,6 +6,20 @@ These numbers are for the server and web app in this repo. The iPhone app has it
 
 每一版的變動，最新的在最上面。這裡的版本號是伺服器和網頁的，iPhone App 有自己的版本號。
 
+## 1.2.0 (2027-01-01)
+
+- New: Notes for AI (in Settings). Write rules once for every connected AI, and let AI clients keep short notes on recent projects through the `get_ai_notes` and `update_ai_notes` MCP tools. See [docs/ai-notes.md](docs/ai-notes.md). The daily R2 backup and Export all include them.
+- New: duplicate a whole project from its info panel or the command menu, with its tasks, subtasks, tags and dependencies, and move every date later by months or weeks. Duplicating a single task can now move dates by weeks too.
+- Recovery codes and exported files now download as `TaskIndex-…` instead of `gtd-…`. Codes you already saved still work.
+- The GitHub backup template uses the TaskIndex name. A backup repo you already set up keeps working; there is no need to copy the template again.
+- **To update:** nothing extra to do. Reconnect an AI client if it does not show the new tools.
+
+- 新增：給 AI 的筆記（在「設定」裡）。規則寫一次，每個連線的 AI 都讀得到；AI 也能用 MCP 工具 `get_ai_notes`、`update_ai_notes` 維護最近專案的筆記。見 [docs/ai-notes.md](docs/ai-notes.md)。每日 R2 備份和「匯出全部」都包含筆記。
+- 新增：複製整個專案（在專案資訊或指令選單），任務、子任務、標籤和相依關係一起複製，所有日期往後移幾個月或幾週。複製單一任務也可以用週來移了。
+- 救援碼和匯出檔的檔名從 `gtd-…` 改成 `TaskIndex-…`。已經存好的救援碼照樣能用。
+- GitHub 備份範本改用 TaskIndex 這個名稱。已經設定好的備份 repo 照常運作，不用重新複製範本。
+- **更新時：** 不用額外處理。AI 看不到新工具的話，重新連線一次。
+
 ## 1.1.1 (2026-12-25)
 
 Documentation only; the server and web app work the same as in 1.1.0.

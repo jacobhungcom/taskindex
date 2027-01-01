@@ -94,5 +94,5 @@ it.each([undefined,'https://selfhost.example/'])('sets a generic or configured g
   }) as typeof fetch;
   await geocodeAddress('example address',fetcher,url);
   await reverseGeocode(25,121,fetcher,url);
-  expect(headers).toEqual(Array(2).fill('gtd-selfhost/1.0'+(url?' (https://selfhost.example)':'')));
+  expect(headers).toEqual(Array(2).fill('taskindex-selfhost/1.0'+(url?' (https://selfhost.example)':'')));
 });

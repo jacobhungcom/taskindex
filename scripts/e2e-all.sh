@@ -145,4 +145,5 @@ run_case web-critical-path-e2e 2 node scripts/web-critical-path-e2e.mjs
 run_case web-duplicate-e2e 2 node scripts/web-duplicate-e2e.mjs
 run_case web-convert-e2e 2 node scripts/web-convert-e2e.mjs
 run_case web-ai-undo-e2e 2 node scripts/web-ai-undo-e2e.mjs
+run_case web-ai-notes-e2e 2 node scripts/web-ai-notes-e2e.mjs
 echo 'PASS e2e-all'

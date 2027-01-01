@@ -61,7 +61,7 @@ describe('S4 backups',()=>{
  });
  it('exports BOM, CSV quotes/newlines, hierarchy, estimates and inert formulas',()=>{
   expect(csv([['中文','a,b','"x"','a\nb','=SUM(A1)']])).toBe('\ufeff中文,"a,b","""x""","a\nb",\'=SUM(A1)\r\n');
-  const files=exportFiles([tx(1)]);expect(files['tasks.csv']).toContain('"中文,""換\n行"');expect(files['tasks.csv']).toContain('42');expect(Object.keys(files)).toHaveLength(4);
+  const files=exportFiles([tx(1)]);expect(files['tasks.csv']).toContain('"中文,""換\n行"');expect(files['tasks.csv']).toContain('42');expect(Object.keys(files)).toHaveLength(4);expect(exportFiles([tx(1)],'筆記')['ai-notes.md']).toBe('筆記');
   expect(attachmentHashes([{...tx(1),payload:{deleted:{sha256:'a'.repeat(64)}}}])).toEqual(['a'.repeat(64)]);
  });
 });

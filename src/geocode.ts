@@ -6,7 +6,7 @@ export type GeocodeResult = {lat: number; lng: number; precision: 'address' | 's
 export type TwAddress = {city?: string; district?: string; street?: string; number?: string};
 
 const NOMINATIM = 'https://nominatim.openstreetmap.org/search';
-const userAgent = (publicUrl?: string) => { const origin = publicAppOrigin(publicUrl); return 'gtd-selfhost/1.0' + (origin ? ` (${origin})` : ''); };
+const userAgent = (publicUrl?: string) => { const origin = publicAppOrigin(publicUrl); return 'taskindex-selfhost/1.0' + (origin ? ` (${origin})` : ''); };
 
 // Nominatim's usage policy: at most one request per second, and cache results. One geocode may try three
 // searches, so calls queue 1.1 s apart (per Worker isolate) and successful answers are kept in the Cache API.

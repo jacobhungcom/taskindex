@@ -15,6 +15,8 @@ try{
  const token=await page.evaluate(()=>localStorage.getItem('gtd-web-token')),unique=Date.now(),name=`中文,"換\n行-${unique}`;
  const tx={id:`backup-e2e-${unique}`,hlc:`${unique}.0000.e2e`,parents:[],payload:{v:1,ops:[{op:'create',entity:'task',id:`export-${unique}`,fields:{name,note:'備註,"換\n行',location:{kind:'inbox'},estimateMinutes:25}}]}};
  assert.equal((await api('/v1/tx',token,{transactions:[tx]})).status,200);
+ const saved=await fetch(base+'/v1/ai-notes',{headers:{Authorization:`Bearer ${token}`}}).then(r=>r.json());
+ assert.equal((await fetch(base+'/v1/ai-notes',{method:'PUT',headers:{Authorization:`Bearer ${token}`,'Content-Type':'application/json'},body:JSON.stringify({section:'rules',content:`規則 ${unique}`,baseVersion:saved.rules.version})})).status,200);
  assert.equal((await api('/admin/backup/run',process.env.ADMIN_TOKEN,{})).status,200);
  await page.reload();await settings();await page.waitForFunction(()=>document.querySelector('#backup-r2')?.textContent!=='—');assert.notEqual(await page.locator('#backup-r2').textContent(),'—');
  await page.locator('#backup-name').fill(`Backup ${unique}`);await page.locator('[data-auth-form=backup-create] button[type=submit]').click();await page.locator('#backup-secret code').waitFor();const secret=await page.locator('#backup-secret code').textContent();assert.equal((await api('/v1/tx',secret)).status,200);
@@ -22,8 +24,8 @@ try{
  await page.locator('[data-auth-action=close-backup]').click();await page.locator('#backup-secret').waitFor({state:'detached'});await page.reload();await settings();assert.equal(await page.locator('#backup-secret').count(),0);
  const path=join(tmpdir(),`gtd-s4-backup-${unique}.png`);await page.locator('#backup-settings').scrollIntoViewIfNeeded();await page.screenshot({path,fullPage:true});console.log('SCREENSHOT '+path);
  await page.locator('[data-auth-action=export-all]').click();await page.waitForFunction(()=>document.querySelector('[data-auth-action=export-all]')?.disabled===false);
- for(let i=0;i<100&&downloads.length<4;i++)await new Promise(r=>setTimeout(r,100));assert.equal(downloads.length,4);
+ for(let i=0;i<100&&downloads.length<5;i++)await new Promise(r=>setTimeout(r,100));assert.equal(downloads.length,5);assert((await readFile(await downloads.find(d=>d.suggestedFilename().endsWith('ai-notes.md')).path(),'utf8')).includes(`規則 ${unique}`));
  for(const download of downloads){const text=await readFile(await download.path(),'utf8');if(download.suggestedFilename().endsWith('tasks.csv')){assert(text.startsWith('\ufeff'));assert(text.includes('"'+name.replaceAll('"','""')+'"'));assert(text.includes('25'));}if(download.suggestedFilename().endsWith('transactions.jsonl'))assert(text.includes(`backup-e2e-${unique}`));}
  await row.locator('[data-auth-action=device-revoke]').click();await row.waitFor({state:'detached'});assert.equal((await api('/v1/tx',secret)).status,401);assert.deepEqual(errors,[]);
- console.log('PASS web-backup-e2e: one-time token, status, 4 exports, CSV special characters, revocation');
+ console.log('PASS web-backup-e2e: one-time token, status, 5 exports, CSV special characters, revocation');
 }catch(error){const file=join(tmpdir(),`gtd-s4-backup-failure-${Date.now()}.png`);await page.screenshot({path:file,fullPage:true}).catch(()=>{});console.error('FAILURE_SCREENSHOT '+file);throw error;}finally{await browser.close();}

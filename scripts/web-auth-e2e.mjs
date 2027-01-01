@@ -4,6 +4,7 @@ import { chromium } from 'playwright';
 import { build } from 'esbuild';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
+import { readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 // Chromium requires a domain RP ID; localhost is the secure-context development name.
 const base=(process.env.BASE_URL??'http://localhost:8799').replace('127.0.0.1','localhost');
@@ -34,7 +35,9 @@ try{
   await page.getByText('首次設定',{exact:true}).waitFor();await page.locator('#username').fill('selfhost');await page.locator('#password').fill('selfhost-password-123');await page.locator('#setup-confirm').fill('selfhost-password-123');await page.locator('#setup-code').fill('local-e2e-setup-code');await page.locator('[data-auth-form=setup] button[type=submit]').click();await page.locator('.topbar').waitFor();assert.equal((await request('/v1/auth/setup',{username:'other',password:'other-password',confirmPassword:'other-password'})).status,409);await settings();assert.equal(await page.locator('#account-username').inputValue(),'selfhost');await logout();await page.locator('[data-auth-form=login]').waitFor();await page.locator('#username').fill('selfhost');await page.locator('#password').fill('selfhost-password-123');await page.locator('[data-auth-form=login] button[type=submit]').click();await page.locator('.topbar').waitFor();assert.deepEqual(browserErrors,[]);console.log('PASS web-auth-setup-e2e: setup code, closed setup, logout and normal login');
  }else{
   await login();await page.locator('.topbar').waitFor();await settings();assert.equal(await page.locator('#account-username').inputValue(),'owner');assert.equal(await page.locator('#account-username').getAttribute('autocomplete'),'username');await shot('account');
-  await page.getByRole('button',{name:'新增 passkey',exact:true}).click();await page.locator('#recovery-codes').waitFor();let codes=(await page.locator('#recovery-codes').textContent()).trim().split('\n');assert.equal(codes.length,10);await shot('recovery-codes');assert((await request('/v1/account/events',undefined,await token())).body.some(event=>event.type==='passkey_added'));
+  await page.getByRole('button',{name:'新增 passkey',exact:true}).click();await page.locator('#recovery-codes').waitFor();
+  {const [file]=await Promise.all([page.waitForEvent('download'),page.locator('[data-auth-action=download-codes]').click()]);assert.equal(file.suggestedFilename(),'TaskIndex-recovery-codes.txt');assert.match(await readFile(await file.path(),'utf8'),/^TaskIndex recovery codes\n/);}
+  let codes=(await page.locator('#recovery-codes').textContent()).trim().split('\n');assert.equal(codes.length,10);await shot('recovery-codes');assert((await request('/v1/account/events',undefined,await token())).body.some(event=>event.type==='passkey_added'));
   await page.locator('[data-passkey-name]').fill('Test security key');await page.locator('[data-auth-form=rename] button[type=submit]').click();await page.locator('.auth-passkeys strong').filter({hasText:'Test security key'}).waitFor();
   for(const name of ['owner-test','owner']){await page.locator('#account-username').fill(name);await page.locator('[data-auth-form=username] button[type=submit]').click();await page.waitForFunction(name=>document.querySelector('#account-username')?.getAttribute('value')===name&&document.querySelector('.auth-message')?.textContent==='已儲存',name);}
 
